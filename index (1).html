@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d9488">
+<title>পাড়ার দোকান – কাছের দোকান, কাছের সেবা</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--bg:#f1f5f9;--gl:rgba(255,255,255,.8);--tx:#0f172a;--mu:#64748b;--bd:rgba(15,23,42,.1);--ac:#0d9488;--ac2:#0f766e;--in:#fff;--ok:#16a34a;--no:#dc2626}
+[data-theme=dark]{--bg:#07131f;--gl:rgba(10,27,42,.92);--tx:#fff;--mu:#8fa6b8;--bd:#173a4e;--in:#0f2335;--ac:#19d3b0;--ac2:#12b79a}
+[data-theme=dark] .leaflet-tile-pane{filter:saturate(1.15) brightness(.95)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:'Hind Siliguri','Noto Sans Bengali',sans-serif;font-size:16px}
+.i{width:1.2em;height:1.2em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.22em;flex:none}
+.i.fill{fill:currentColor}
+.gl{background:var(--gl);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--bd);box-shadow:0 8px 30px rgba(0,0,0,.16)}
+.view{position:absolute;inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;display:none}
+.view.on{display:block}
+#map{position:absolute;inset:0;z-index:0}
+.scroll{overflow-y:auto;padding:16px 16px 24px;-webkit-overflow-scrolling:touch;height:100%}
+h2{margin:4px 0 12px;font-size:20px}
+.top{position:absolute;z-index:500;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}
+.top .gl{border-radius:16px}
+.sb{flex:1;display:flex;align-items:center;padding:0 14px;gap:8px;color:var(--ac)}
+.sb input{flex:1;border:0;background:none;outline:0;color:var(--tx);font:inherit;padding:13px 0;min-width:0}
+.ib{width:48px;height:48px;border-radius:16px;border:1px solid var(--bd);font-size:21px;cursor:pointer;color:var(--tx);display:grid;place-items:center;padding:0}
+#chips{position:absolute;z-index:500;left:10px;right:10px;top:calc(68px + env(safe-area-inset-top));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+#chips::-webkit-scrollbar{display:none}
+.ch{flex:none;border:1px solid var(--bd);background:var(--gl);backdrop-filter:blur(14px);color:var(--tx);border-radius:20px;padding:6px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;gap:6px;align-items:center;box-shadow:0 3px 10px rgba(0,0,0,.1)}
+.ch.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;border-color:transparent}
+.fab{position:absolute;z-index:500;right:10px;top:calc(118px + env(safe-area-inset-top));border-radius:50%;width:46px;height:46px;color:var(--ac)}
+#panel{position:absolute;z-index:500;left:0;right:0;bottom:0;border-radius:24px 24px 0 0;max-height:42%;display:flex;flex-direction:column;transition:max-height .25s}
+#panel.min{max-height:56px}
+#hd{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:600}
+#hd:before{content:"";position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;background:var(--mu);opacity:.5;border-radius:4px}
+#list{overflow-y:auto;padding:0 12px 12px}
+.card{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;border:1px solid var(--bd);margin-bottom:8px;background:var(--in);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:23px;flex:none;color:#fff;box-shadow:0 5px 12px rgba(0,0,0,.2)}
+.card .bd{flex:1;min-width:0}
+.card b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card small{color:var(--mu);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk{font-style:normal;background:var(--ac);color:#fff;border-radius:7px;padding:0 6px;font-size:12px;margin-right:6px}
+.badge{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;border-radius:20px;padding:3px 11px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip{display:inline-block;background:rgba(13,148,136,.14);color:var(--ac2);border-radius:8px;padding:1px 8px;margin:3px 4px 0 0;font-size:13px}
+[data-theme=dark] .chip{color:#5eead4}
+.st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:8px;color:#fff;display:inline-block;margin:3px 4px 0 0;white-space:nowrap}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font:inherit}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac);padding:0}
+.btn{border:0;border-radius:13px;padding:12px 16px;font:inherit;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 5px 14px rgba(13,148,136,.3)}
+.btn.s{background:var(--in);color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+.btn.r{background:linear-gradient(135deg,#f43f5e,#be123c);box-shadow:none}
+.btn.w{background:linear-gradient(135deg,#34d399,#16a34a)}
+.btn.b{background:linear-gradient(135deg,#60a5fa,#1d4ed8)}
+.btn.sm{padding:7px 12px;font-size:14px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row>*{flex:1}
+#fmap{position:relative;height:230px;border-radius:14px;overflow:hidden;margin-top:6px;border:1px solid var(--bd)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.tiles div{background:var(--in);border:1px solid var(--bd);border-radius:14px;padding:10px;text-align:center}
+.tiles small{display:block;color:var(--mu);font-size:12px}
+.tiles b{font-size:15px}
+nav{position:fixed;z-index:900;left:0;right:0;bottom:0;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;height:64px;border:0;background:none;color:var(--mu);font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button .i{width:24px;height:24px}
+nav button.on{color:var(--ac)}
+#bk{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.25s}
+#bk.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;z-index:1001;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;border-radius:26px 26px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .3s;max-width:640px;margin:auto}
+#sheet.on{transform:none}
+.grab{width:40px;height:4px;background:var(--mu);opacity:.5;border-radius:4px;margin:-8px auto 12px}
+.ban{width:100%;height:150px;object-fit:cover;border-radius:16px;margin-bottom:12px}
+.pr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd)}
+.pr.hl{background:rgba(13,148,136,.12);border-radius:8px;padding-left:6px;padding-right:6px}
+.rt{display:flex;align-items:center;gap:2px;margin-top:6px}
+.rt button{background:none;border:0;color:var(--mu);font-size:27px;padding:2px;cursor:pointer}
+.rt button.on{color:#f59e0b}
+.rt small{margin-left:8px;color:var(--mu)}
+.mk{width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.4);color:#fff}
+.mk span{transform:rotate(45deg);display:grid}
+.mk .i{width:20px;height:20px}
+.mk.near{animation:pl 1.6s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(13,148,136,.8)}100%{box-shadow:0 0 0 20px rgba(13,148,136,0)}}
+.me{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.3)}
+#dr{position:fixed;z-index:1002;top:0;bottom:0;right:0;width:min(86%,340px);transform:translateX(105%);transition:transform .3s;overflow-y:auto;border-radius:24px 0 0 24px;padding:calc(14px + env(safe-area-inset-top)) 12px 24px}
+#dr.on{transform:none}
+.dh{display:flex;gap:12px;align-items:center;padding:6px 6px 14px}
+.dh div:nth-child(2){flex:1}
+.dh small{display:block;color:var(--mu);font-size:12px}
+.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;display:grid;place-items:center;font-size:24px}
+.x{background:none;border:0;color:var(--mu);font-size:22px;cursor:pointer}
+.ds{font-size:12px;font-weight:700;color:var(--mu);margin:14px 8px 4px;letter-spacing:.5px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border:0;background:none;color:var(--tx);font:inherit;border-radius:12px;cursor:pointer;text-align:left;margin:0;font-weight:500}
+.mi:active,.mi:hover{background:rgba(13,148,136,.12)}
+.mi>.i,.mi span .i{color:var(--ac)}
+.mi span{display:flex;gap:12px;align-items:center;flex:1}
+.mi select{padding:8px}
+#toast{position:fixed;z-index:2000;left:50%;bottom:90px;transform:translate(-50%,30px);background:#111827;color:#fff;padding:10px 18px;border-radius:24px;opacity:0;transition:.3s;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.empty{text-align:center;color:var(--mu);padding:24px 8px}
+#prev{width:100%;height:120px;object-fit:cover;border-radius:12px;margin-top:6px;display:none}
+.seg{display:flex;background:var(--in);border:1px solid var(--bd);border-radius:14px;padding:4px;margin-bottom:8px}.seg button{flex:1;border:0;background:none;padding:10px;border-radius:11px;font:inherit;font-weight:600;color:var(--mu);cursor:pointer}.seg button.on{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff}
+.svc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.svc button{border:1px solid var(--bd);background:var(--in);color:var(--tx);border-radius:18px;padding:14px 4px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.prof{display:flex;gap:12px;align-items:center;margin-bottom:12px}.nt{background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);border-radius:12px;padding:10px;font-size:14px;margin:10px 0}
+@media(min-width:760px){#panel{left:10px;right:auto;width:400px;bottom:10px;border-radius:24px}}
+[data-theme=dark] body{background:radial-gradient(120% 55% at 50% -5%,#0d4650 0%,#07131f 60%)}
+.btn{background:linear-gradient(135deg,#1ed6a0,#0fa968)}
+.btn.ap{background:#19d3b0;color:#04222a;font-size:17px;padding:14px;box-shadow:0 6px 18px rgba(25,211,176,.35)}
+.btn.w2{background:transparent;color:#25d366;border:1.5px solid #25d366;box-shadow:none}
+.view.mv.on{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px}
+.lc{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--tx);font:inherit;font-size:18px;font-weight:700;cursor:pointer;min-width:0;padding:0}
+.lc>.i:first-child{color:var(--ac);width:26px;height:26px}.lc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.bell{position:relative;background:none;border:0;color:var(--ac);font-size:26px;cursor:pointer;padding:4px}
+.bell i{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font:700 11px/18px 'Hind Siliguri';text-align:center;font-style:normal}
+.sbx{display:flex;gap:10px;align-items:center;background:var(--in);border:1px solid var(--bd);border-radius:16px;padding:0 14px;margin:0 14px 10px;color:var(--mu)}
+.sbx input{flex:1;border:0;background:none;outline:0;color:var(--tx);font:inherit;padding:13px 0;min-width:0}
+#chips{position:static;padding:0 14px 10px}
+.ch{background:var(--in);border:1px solid var(--bd);box-shadow:none;border-radius:22px;padding:5px 14px 5px 6px;gap:8px}
+.ch.on{border-color:var(--ac);color:var(--ac)}
+.ci2{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff}.ci2 .i{width:15px;height:15px}
+#mapwrap{position:relative;flex:1;min-height:170px;margin:0 14px;border-radius:22px;overflow:hidden;border:1.5px solid var(--bd)}
+#mapwrap #map{position:absolute;inset:0}
+.fb{position:absolute;z-index:500;right:10px;width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:#0f172a;display:grid;place-items:center;font-size:21px;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer}
+.tgl{display:flex;gap:10px;align-items:center;padding:10px 14px 4px}
+.seg2{flex:1;display:flex;background:var(--in);border:1px solid var(--bd);border-radius:22px;padding:3px}
+.seg2 button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-weight:600;padding:8px;border-radius:19px;cursor:pointer}
+.seg2 button.on{background:var(--ac);color:#04222a}
+.fbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font-size:20px;display:grid;place-items:center;cursor:pointer}
+.cn{padding:2px 16px;font-size:12px;color:var(--mu)}
+#sel{padding:6px 14px 8px}
+#list{flex:1}
+.sc{display:grid;grid-template-columns:78px 1fr;gap:6px 12px;background:var(--in);border:1px solid var(--bd);border-radius:20px;padding:12px;margin-bottom:10px;cursor:pointer}
+.th{width:78px;height:78px;border-radius:14px;background-size:cover;background-position:center;display:grid;place-items:center;color:#fff;font-size:30px}
+.sc b{display:block;font-size:17px}.sc small{color:var(--mu)}
+.mt{margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rt2{color:#fbbf24;font-weight:600;font-size:14px}.rt2 .i{width:14px;height:14px}
+.ob{background:rgba(34,197,94,.2);color:#4ade80;border-radius:8px;padding:1px 9px;font-size:12px;font-weight:700}.ob.cl{background:rgba(239,68,68,.2);color:#f87171}
+.vf{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#2d9cff;color:#fff;vertical-align:1px}.vf .i{width:11px;height:11px;stroke-width:3}
+.ac{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ac a,.ac button{height:42px;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.04);color:var(--ac);display:grid;place-items:center;font-size:19px;cursor:pointer;text-decoration:none}
+.ac button.on{color:#ff4d6d}
+.svc button{background:rgba(15,35,53,.8);border-radius:20px;padding:14px 4px}.svc .ic{width:62px;height:62px;border-radius:18px;font-size:30px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 8px 16px rgba(0,0,0,.35)}
+#splash{position:fixed;inset:0;z-index:3000;background:radial-gradient(120% 60% at 50% 0%,#0c5a5f 0%,#07182a 55%,#06101c 100%);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(56px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));color:#fff;transition:opacity .5s;text-align:center}
+#splash.off{opacity:0;pointer-events:none}
+#splash h1{font-size:44px;margin:12px 0 0}#splash h1 span{color:#19d3b0}#splash p{margin:6px 0 0;font-size:18px}
+.spin{width:34px;height:34px;border:3px solid rgba(25,211,176,.25);border-top-color:#19d3b0;border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:12px}.ph h2{margin:0;font-size:20px}
+.rb2{width:40px;height:40px;border-radius:12px;border:0;background:none;color:var(--tx);font-size:24px;cursor:pointer;display:grid;place-items:center}
+.fh{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px}.lk{background:none;border:0;color:var(--ac);font:inherit;font-size:13px;cursor:pointer}
+.fr{display:flex;align-items:center;gap:12px;padding:10px 0}.fr>span:nth-child(2){flex:1;font-weight:500}
+.pi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+input[type=checkbox].tg{appearance:none;-webkit-appearance:none;width:50px;height:28px;border-radius:20px;background:#223447;position:relative;cursor:pointer;flex:none;border:0;padding:0}
+input[type=checkbox].tg:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+input[type=checkbox].tg:checked{background:var(--ac)}input[type=checkbox].tg:checked:after{left:25px}
+input[type=range]{padding:0;accent-color:var(--ac)}
+#v-flt{inset:0}
+.av{text-align:center;margin:6px 0 14px}.avc{width:92px;height:92px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:44px;color:#fff;background:linear-gradient(135deg,#19d3b0,#0b6bd6);border:3px solid var(--ac)}
+.av b{font-size:20px;display:block}.av small{color:var(--mu)}
+.pr2{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--bd);color:var(--tx);font:inherit;padding:13px 4px;cursor:pointer;text-align:left}.pr2>span:nth-child(2){flex:1}.pr2>.i{color:var(--mu)}
+.sec{margin:22px 0 10px;font-size:18px}
+.mshop{display:flex;align-items:center;gap:14px;background:var(--in);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:10px}.mshop .big{font-size:40px}
+.t3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}.t3>div{background:var(--in);border:1px solid var(--bd);border-radius:16px;padding:12px 6px;text-align:center}.t3 .i{width:26px;height:26px;display:block;margin:0 auto 4px}.t3 small{display:block;color:var(--mu);font-size:12px}.t3 b{font-size:20px}
+.t4{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}.t4>div{border-radius:18px;padding:14px;text-align:center;border:1px solid rgba(255,255,255,.12);color:#fff}.t4 .i{width:30px;height:30px;display:block;margin:0 auto 4px}.t4 small{display:block}.t4 b{font-size:24px}
+.ar{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}.ar>span:nth-child(2){flex:1}.ar small{display:block;color:var(--mu)}
+.hero{margin:-18px -16px 0;height:200px;border-radius:26px 26px 0 0;background-size:cover;background-position:center;display:grid;place-items:center;font-size:70px;color:#fff;position:relative}
+#sheet:has(.hero) .grab{display:none}
+.hb{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:12px;background:linear-gradient(#000a,transparent);font-size:17px}.hb b{flex:1}
+.rb{width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.4);color:#fff;font-size:20px;display:grid;place-items:center;cursor:pointer}
+.tl{display:flex;gap:12px;align-items:center;margin-top:-34px;position:relative}.lg{width:70px;height:70px;border-radius:50%;border:3px solid var(--ac);display:grid;place-items:center;color:#fff;font-size:30px;flex:none}
+.nm{font-size:21px;font-weight:700}.ir{display:flex;gap:18px;margin:12px 0 4px;color:var(--mu);flex-wrap:wrap}.ir1{margin:8px 0}.ir .i,.ir1 .i{color:var(--ac)}
+.dt{display:flex;border-bottom:1px solid var(--bd);margin:14px 0 10px}.dt button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);font:inherit;font-weight:600;padding:10px;cursor:pointer}.dt button.on{color:var(--ac);border-color:var(--ac)}
+.pn{display:none}.pn.on{display:block}
+.dlv{margin-top:12px;border-radius:16px;padding:16px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#3b2400;font-weight:800;font-size:20px;text-align:center}
+</style>
+</head>
+<body>
+<div id="splash"><div><svg viewBox="0 0 100 120" width="112"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e6b8"/><stop offset="1" stop-color="#0ea5a4"/></linearGradient></defs><path d="M50 4C26 4 8 22 8 46c0 30 42 70 42 70s42-40 42-70C92 22 74 4 50 4z" fill="url(#lg1)"/><circle cx="50" cy="46" r="31" fill="#07182a"/><use href="#i-store" x="24" y="20" width="52" height="52" stroke="#fff" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h1>পাড়ার <span>দোকান</span></h1><p>কাছের দোকান, কাছের সেবা</p></div>
+<svg viewBox="0 0 400 140" style="width:100%;max-width:420px" id="ill"></svg>
+<div><div class="spin"></div><small style="opacity:.8">Designed &amp; Developed by</small><div style="font-weight:700;font-size:17px;margin:2px 0 8px">Md. Kazi Ismail</div><a href="https://www.facebook.com/Md.Kazi.Ismail.1M" target="_blank" rel="noopener noreferrer" style="color:#fff;font-size:13px;text-decoration:none"><span style="background:#1877f2;border-radius:5px;padding:0 6px;font-weight:800;margin-right:6px">f</span>facebook.com/Md.Kazi.Ismail.1M</a></div></div>
+<!-- প্রিমিয়াম SVG আইকন সেট -->
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 12v8h14v-8"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.9A8 8 0 1 1 21 12z"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4h10.6L21 7H6"/></symbol>
+<symbol id="i-pill" viewBox="0 0 24 24"><path d="M10.5 20.5a5 5 0 0 1-7-7l9-9a5 5 0 0 1 7 7l-9 9zM8.5 8.5l7 7"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5-3.5l-2.5 2.5.5 2 2 .5L21.5 5.5a4 4 0 0 1-5.5 5L7 19.5a2 2 0 0 1-3-3z"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="14" r="3.5"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-phoneapp" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.5 1.5 0 1 0 0-.1"/></symbol>
+<symbol id="i-fork" viewBox="0 0 24 24"><path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M17 21V3c-2.5 1-4 4-4 8h4"/></symbol>
+<symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18"/></symbol>
+<symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></symbol>
+<symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 3L3 10l7 3 3 7 8-17zM10 13l5-5"/></symbol>
+<symbol id="i-cross" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></symbol>
+<symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V9l-3-3M6 8h6"/></symbol>
+<symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8l11 10M8.5 16l11-10"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-chevd" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21a2 2 0 0 0 4 0"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 4 6"/></symbol>
+</defs></svg>
+
+<!-- ম্যাপ ও খুঁজুন -->
+<section id="v-map" class="view mv on">
+  <div class="hdr"><button class="lc" data-a="myloc"><svg class="i"><use href="#i-pin"/></svg><span id="lbl">লোকেশন নির্ধারণ হচ্ছে…</span><svg class="i"><use href="#i-chevd"/></svg></button><button class="bell" data-a="notif"><svg class="i"><use href="#i-bell"/></svg><i id="bc" style="display:none"></i></button></div>
+  <div class="sbx"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="দোকান, সেবা বা কিছু খুঁজুন..." autocomplete="off"></div>
+  <div id="chips"></div>
+  <div id="mapwrap"><div id="map"></div><button class="fb" style="top:12px" data-a="recenter" aria-label="আমার অবস্থানে যান"><svg class="i"><use href="#i-target"/></svg></button><button class="fb" style="bottom:12px" data-a="myloc" aria-label="লোকেশনের তথ্য"><svg class="i"><use href="#i-pin"/></svg></button></div>
+  <div class="tgl"><div class="seg2"><button class="on" data-a="vm" data-c="map">ম্যাপ</button><button data-a="vm" data-c="list">তালিকা</button></div><button class="fbtn" data-a="goFilter" aria-label="ফিল্টার"><svg class="i"><use href="#i-sliders"/></svg></button></div>
+  <div class="cn"><span id="cnt"></span><span id="gps" hidden></span></div>
+  <div id="sel"></div>
+  <div id="list" style="display:none"></div>
+</section>
+<section id="v-svc" class="view"><div class="scroll"><h2>সার্ভিস ও ক্যাটাগরি</h2><p style="color:var(--mu);margin-top:-6px">যা দরকার বেছে নিন, কাছের দোকান আগে দেখাবে</p><div class="svc" id="svc"></div></div></section>
+<section id="v-fav" class="view"><div class="scroll"><h2>ফেভারিট দোকান</h2><div id="favl"></div></div></section>
+<section id="v-flt" class="view"><div class="scroll">
+  <div class="ph"><button class="rb2" data-a="back"><svg class="i"><use href="#i-back"/></svg></button><h2>অনুসন্ধান ও ফিল্টার</h2></div>
+  <div class="sbx" style="margin:0 0 6px"><svg class="i"><use href="#i-search"/></svg><input id="q2" type="search" placeholder="দোকান, পণ্য বা সেবা খুঁজুন..." autocomplete="off"></div>
+  <div class="fh"><b>ফিল্টার করুন</b><button class="lk" data-a="resetF">সকলটি রিসেট</button></div>
+  <label class="fr" style="margin:0"><span class="pi" style="background:#19d3b022;color:#19d3b0"><svg class="i"><use href="#i-clock"/></svg></span><span>শুধু এখন খোলা</span><input type="checkbox" class="tg" data-f="open"></label>
+  <label class="fr" style="margin:0"><span class="pi" style="background:#22c55e22;color:#22c55e"><svg class="i"><use href="#i-shield"/></svg></span><span>শুধু ভেরিফায়েড</span><input type="checkbox" class="tg" data-f="ver"></label>
+  <label class="fr" style="margin:0"><span class="pi" style="background:#a78bfa22;color:#a78bfa"><svg class="i"><use href="#i-truck"/></svg></span><span>শুধু হোম ডেলিভারি</span><input type="checkbox" class="tg" data-f="deliv"></label>
+  <label class="fr" style="margin:0"><span class="pi" style="background:#fb923c22;color:#fb923c"><svg class="i"><use href="#i-star"/></svg></span><span>শুধু রেটিং আছে</span><input type="checkbox" class="tg" data-f="rated"></label>
+  <label>ক্যাটাগরি নির্বাচন করুন</label><select id="f-catsel" data-f="cat"></select>
+  <div class="fh"><b id="radl">সর্বোচ্চ দূরত্ব: সব</b></div><input type="range" min="0" max="20" value="0" data-f="rad">
+  <button class="btn ap" style="width:100%;margin-top:22px" data-a="applyF">প্রয়োগ করুন</button>
+</div></section>
+<!-- দোকান যোগ করুন -->
+<section id="v-add" class="view"><div class="scroll">
+  <h2 id="ftitle">নতুন দোকান নিবন্ধন</h2>
+  <form id="sf" autocomplete="off">
+    <label>দোকানের নাম *</label><input id="f-name" required maxlength="60" placeholder="যেমন: রহমান স্টোর">
+    <label>ক্যাটাগরি *</label>
+    <select id="f-cat"></select>
+    <label>ফোন / WhatsApp নম্বর *</label><input id="f-phone" type="tel" required placeholder="01XXXXXXXXX" pattern="[0-9+\-\s]{10,16}">
+    <label>ঠিকানা *</label><input id="f-addr" required maxlength="120" placeholder="রোড, এলাকা, শহর">
+    <label>ট্রেড লাইসেন্স নম্বর (ঐচ্ছিক, দিলে দ্রুত যাচাই হয়; এটি পাবলিক থাকবে, NID দেবেন না)</label><input id="f-lic" maxlength="30">
+    <label>দোকান সম্পর্কে (ঐচ্ছিক)</label><input id="f-desc" maxlength="140" placeholder="যেমন: ২৪ ঘণ্টা খোলা, সব ধরনের পণ্য">
+    <div class="two"><div><label>খোলার সময়</label><input id="f-open" type="time"></div><div><label>বন্ধের সময়</label><input id="f-close" type="time"></div></div>
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="f-deliv"> হোম ডেলিভারি আছে</label>
+    <label>দোকানের সামনের ছবি * (যাচাইয়ের জন্য বাধ্যতামূলক)</label>
+    <input id="f-photo" type="file" accept="image/*"><img id="prev" alt="">
+    <label>লোকেশন (পিন টেনে সরান বা ম্যাপে ট্যাপ করুন)</label>
+    <button type="button" class="btn s" id="getgps" style="width:100%"><svg class="i"><use href="#i-target"/></svg> বর্তমান GPS লোকেশন নিন</button>
+    <div id="fmap"></div><small id="coords" style="color:var(--mu)"></small>
+    <div class="nt">নতুন দোকান জমা দিলে অ্যাডমিন যাচাই করবে। অনুমোদনের পরই সবার ম্যাপে দেখা যাবে।</div><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="f-decl"> আমি নিশ্চিত করছি, এই দোকান আমার এবং সব তথ্য সত্য</label>
+    <div class="row"><button class="btn" id="fsave" type="submit"><svg class="i"><use href="#i-check"/></svg> সংরক্ষণ করুন</button><button type="button" class="btn s" id="fcancel">বাতিল</button></div>
+  </form>
+</div></section>
+
+<!-- আমার দোকান -->
+<section id="v-mine" class="view"><div class="scroll"><div class="ph"><h2 style="flex:1">আমার প্রোফাইল</h2><button class="rb2" data-a="menu" aria-label="সেটিংস"><svg class="i"><use href="#i-gear"/></svg></button></div><div id="mine"></div><p style="text-align:center;margin-top:24px;font-size:13px;color:var(--mu)">Designed &amp; Developed by <a href="https://www.facebook.com/Md.Kazi.Ismail.1M" target="_blank" rel="noopener noreferrer" style="color:var(--ac);font-weight:600">Md. Kazi Ismail</a><br><button class="x" data-a="about" style="font-size:13px;color:var(--ac)">অ্যাপ সম্পর্কে</button></p></div></section>
+
+<nav class="gl">
+  <button data-go="map" class="on"><svg class="i"><use href="#i-pin"/></svg>ম্যাপ</button>
+  <button data-go="svc"><svg class="i"><use href="#i-grid"/></svg>ক্যাটাগরি</button><button data-go="fav"><svg class="i"><use href="#i-heart"/></svg>ফেভারিট</button>
+  <button data-go="mine"><svg class="i"><use href="#i-user"/></svg>প্রোফাইল</button>
+</nav>
+
+<div id="bk"></div><aside id="dr" class="gl"></aside><div id="sheet" class="gl"></div><div id="toast"></div>
+<input type="file" id="rf" accept="application/json" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+/* =====================================================================
+   🔥 FIREBASE FIRESTORE সেটআপ (ঐচ্ছিক)
+   1) console.firebase.google.com এ প্রজেক্ট খুলুন → Firestore Database চালু করুন
+   2) Project settings → Web app → firebaseConfig কপি করে নিচে বসান
+   3) apiKey খালি থাকলে অ্যাপ 100% লোকাল (localStorage) মোডে চলবে।
+   Firestore collection: "shops" (document id = shop id)
+   টেস্ট Rules: allow read, write: if true;  // প্রোডাকশনে Auth যোগ করুন
+   ===================================================================== */
+const firebaseConfig = {
+  apiKey: "",            // <-- এখানে আপনার কী বসান
+  authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: ""
+};
+const USE_FB = !!firebaseConfig.apiKey;
+const ADMIN_PHONES = ['01700000000']; // লোকাল টেস্ট মোড: এই নম্বরে একাউন্ট খুললে সে অ্যাডমিন (শুধু ডেমোর জন্য)
+const ADMIN_UIDS = [];                // Firebase মোড: অ্যাডমিনের UID (Console → Authentication → Users থেকে কপি করুন)
+const MAX_SHOPS = 3;                  // এক একাউন্টে সর্বোচ্চ দোকান
+/* 🔐 ভুয়া দোকান ঠেকাতে Firestore Rules (Firebase মোডে বাধ্যতামূলক, নইলে সিকিউরিটি নেই):
+rules_version='2'; service cloud.firestore { match /databases/{db}/documents {
+  function admin(){ return request.auth!=null && request.auth.uid in ['আপনার_ADMIN_UID']; }
+  function own(){ return request.auth!=null && resource.data.owner==request.auth.uid; }
+  match /shops/{id} {
+    allow read: if resource.data.status=='approved' || admin() || own();
+    allow create: if request.auth!=null && request.resource.data.owner==request.auth.uid && request.resource.data.status=='pending';
+    allow update: if admin() || (own() && request.resource.data.owner==resource.data.owner && request.resource.data.status==resource.data.status);
+    allow delete: if admin() || own();
+  }
+  match /reports/{r} { allow create: if true; allow read: if admin(); }
+}} */
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bn = n => Number(n).toLocaleString('bn-BD');
+const I = (n, c = '') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
+const sv = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const ld = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const CAT = {'মুদি দোকান':['cart','#2ed573','#16a34a'],'রেস্টুরেন্ট':['fork','#ff8a1f','#f25c05'],'হোটেল':['bed','#4f8dff','#2563eb'],'ফার্মেসি':['pill','#ff5d7a','#f0245a'],'ক্লিনিক ও ডায়াগনস্টিক':['cross','#22d3c5','#0e9fa0'],'মোবাইল রিচার্জ':['phoneapp','#a35cff','#7c3aed'],'ব্যাংক ও MFS':['bank','#2196f3','#0b6bd6'],'কম্পিউটার ও মোবাইল':['laptop','#6b8197','#3f5266'],'ট্রাভেল ও টিকিট':['plane','#1dd3a7','#0ea58a'],'পেট্রোল পাম্প':['fuel','#ffd426','#f0a800'],'ইলেকট্রনিক্স':['bolt','#3a86ff','#1d4ed8'],'হার্ডওয়্যার':['wrench','#ff9a3d','#f97316'],'সেলুন ও পার্লার':['scissors','#ec4899','#be185d'],'ডাক্তার ও স্বাস্থ্যসেবা':['cross','#10b981','#047857'],'মোবাইল সার্ভিসিং':['phoneapp','#6366f1','#3730a3'],'গ্যারেজ ও বাইক সার্ভিস':['wrench','#ef4444','#b91c1c'],'টেইলার্স':['scissors','#d946ef','#a21caf'],'কাপড় ও ফ্যাশন':['store','#f43f5e','#9f1239'],'স্টেশনারি ও বই':['box','#0ea5e9','#075985'],'কোচিং ও শিক্ষা':['user','#84cc16','#4d7c0f'],'কুরিয়ার সার্ভিস':['truck','#f97316','#9a3412'],'ইলেকট্রিক ও প্লাম্বিং':['bolt','#facc15','#a16207'],'বেকারি ও মিষ্টি':['cart','#fb923c','#c2410c'],'কাঁচাবাজার':['cart','#4ade80','#166534'],'নির্মাণ সামগ্রী':['box','#a8a29e','#57534e'],'বাস ও পরিবহন':['truck','#38bdf8','#0369a1'],'ফার্নিচার':['bed','#c08457','#7c4a1d'],'অন্যান্য':['store','#a855f7','#6d28d9']};
+/* ক্যাটাগরি অনুযায়ী আইটেমের নাম, উদাহরণ ও ডিফল্ট একক */
+const ITEM = {'রেস্টুরেন্ট':['মেনু আইটেম','যেমন: কাচ্চি বিরিয়ানি','প্লেট'],'হোটেল':['রুম','যেমন: ডাবল এসি রুম','রাত'],'মোবাইল রিচার্জ':['সার্ভিস','যেমন: গ্রামীণফোন ১০০৳ রিচার্জ','বার'],'ব্যাংক ও MFS':['সেবা','যেমন: বিকাশ ক্যাশ আউট (প্রতি হাজারে চার্জ)','হাজারে'],'ট্রাভেল ও টিকিট':['টিকিট/প্যাকেজ','যেমন: ঢাকা–কক্সবাজার বাস (এসি)','সিট'],'কম্পিউটার ও মোবাইল':['পণ্য/সার্ভিস','যেমন: ল্যাপটপ সার্ভিসিং','বার'],'ক্লিনিক ও ডায়াগনস্টিক':['টেস্ট/সেবা','যেমন: ব্লাড সুগার টেস্ট','বার'],'পেট্রোল পাম্প':['জ্বালানি','যেমন: অকটেন','লিটার'],'সেলুন ও পার্লার':['সার্ভিস','যেমন: হেয়ার কাট','বার']};
+const ci = c => CAT[c] || CAT['অন্যান্য'];
+const grad = c => `linear-gradient(135deg,${ci(c)[1]},${ci(c)[2]})`;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2500); };
+const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const ep = p => p.offer > 0 && p.offer < p.price ? p.offer : p.price;
+const avg = s => s.ratings?.length ? s.ratings.reduce((a, b) => a + b, 0) / s.ratings.length : 0;
+
+/* Haversine: দুই GPS পয়েন্টের দূরত্ব (মিটার) */
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+const fmtDist = m => m < 1000 ? bn(Math.round(m)) + ' মি.' : bn(+(m / 1000).toFixed(1)) + ' কি.মি.';
+const walk = m => m < 1500 ? `পায়ে হেঁটে ~${bn(Math.max(1, Math.ceil(m / 80)))} মিনিট` : `বাইকে ~${bn(Math.ceil(m / 400))} মিনিট`;
+function isOpen(s) {
+  if (!s.open || !s.close) return null;
+  const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), t = x => { const [a, b] = x.split(':'); return +a * 60 + +b; }, a = t(s.open), b = t(s.close);
+  return a <= b ? m >= a && m < b : m >= a || m < b;
+}
+const openBadge = s => { const o = isOpen(s); return o === null ? '' : `<span class="st" style="background:${o ? 'var(--ok)' : 'var(--no)'}">${o ? 'এখন খোলা' : 'বন্ধ'}</span>`; };
+const priceHTML = p => (p.offer > 0 && p.offer < p.price ? `<s style="color:var(--mu);font-size:13px">৳${bn(p.price)}</s> ` : '') + `<b>৳${bn(ep(p))}</b>` + (p.unit ? `<small style="color:var(--mu)">/${esc(p.unit)}</small>` : '');
+
+const FB_URL = 'https://www.facebook.com/Md.Kazi.Ismail.1M', VER = '2.0.0';
+/* ভুয়া দোকান ঠেকানো: শুধু অনুমোদিত (ও ৩-এর কম রিপোর্ট) দোকান সবাই দেখে; মালিক ও অ্যাডমিন নিজেরটা দেখে */
+const canSee = s => ((s.status || 'approved') === 'approved' && (s.reports || 0) < 3) || (user && (user.admin || s.owner === user.uid));
+const stBadge = s => s.status === 'approved' ? `<span class="st" style="background:#0ea5e9">${I('shield')} যাচাইকৃত</span>` : s.status === 'rejected' ? '<span class="st" style="background:var(--no)">বাতিল</span>' : s.status === 'pending' ? '<span class="st" style="background:#f59e0b">যাচাই অপেক্ষমাণ</span>' : '';
+/* ---------- Sample data ---------- */
+const P = (n, p, s = 1, u = '', o = 0) => ({id: rid('p'), name: n, price: p, stock: s, unit: u, offer: o});
+const SEED = [
+  {id:'s1',name:'রহমান জেনারেল স্টোর',cat:'মুদি দোকান',phone:'01711000001',addr:'ধানমন্ডি ৩২, ঢাকা',lat:23.7461,lng:90.3742,open:'08:00',close:'23:00',delivery:true,desc:'সব ধরনের মুদি পণ্য, কম দামে',ratings:[5,4,5,4],products:[P('মিনিকেট চাল',72,1,'কেজি',68),P('সয়াবিন তেল',185,1,'লিটার'),P('মসুর ডাল',130,1,'কেজি'),P('চিনি',125,0,'কেজি')]},
+  {id:'s2',name:'সেবা ফার্মেসি',cat:'ফার্মেসি',phone:'01811000002',addr:'মিরপুর ১০, ঢাকা',lat:23.8069,lng:90.3687,open:'00:00',close:'23:59',delivery:true,desc:'২৪ ঘণ্টা খোলা, অভিজ্ঞ ফার্মাসিস্ট',ratings:[5,5,4],products:[P('প্যারাসিটামল ৫০০ মি.গ্রা.',20,1,'পাতা'),P('ওরস্যালাইন',10,1,'প্যাকেট'),P('ফেস মাস্ক',5,0,'পিস'),P('ডিজিটাল থার্মোমিটার',250,1,'পিস',220)]},
+  {id:'s3',name:'তানভীর ইলেকট্রনিক্স',cat:'ইলেকট্রনিক্স',phone:'01911000003',addr:'গুলশান ১, ঢাকা',lat:23.7806,lng:90.4163,open:'10:00',close:'21:00',delivery:false,desc:'লাইট, ফ্যান, চার্জার ও ওয়্যারিং সামগ্রী',ratings:[4,4,5],products:[P('এলইডি লাইট ১২ ওয়াট',180,1,'পিস',160),P('মোবাইল চার্জার (ফাস্ট)',450,1,'পিস'),P('এক্সটেনশন বোর্ড',380,1,'পিস'),P('ব্যাটারি এএ',120,0,'৪টি')]},
+  {id:'s4',name:'আলম হার্ডওয়্যার',cat:'হার্ডওয়্যার',phone:'01611000004',addr:'উত্তরা সেক্টর ৭, ঢাকা',lat:23.8759,lng:90.3795,open:'09:00',close:'20:00',delivery:false,desc:'নির্মাণ ও মেরামতের সব সরঞ্জাম',ratings:[4,5],products:[P('হাতুড়ি',350,1,'পিস'),P('স্ক্রু ড্রাইভার সেট',280,1,'সেট'),P('পিভিসি পাইপ',60,1,'ফুট'),P('পেইন্ট ব্রাশ',90,1,'পিস')]},
+  {id:'s5',name:'মা মুদি ভান্ডার',cat:'মুদি দোকান',phone:'01511000005',addr:'মোহাম্মদপুর, ঢাকা',lat:23.7662,lng:90.3589,open:'07:00',close:'22:00',delivery:true,desc:'টাটকা পণ্য, বাকিতে নয়',ratings:[5,4,4,5,5],products:[P('পোলাও চাল',110,1,'কেজি'),P('আটা',60,1,'কেজি'),P('ডিম',50,1,'হালি',46),P('লাইট বাল্ব ১০ ওয়াট',130,1,'পিস')]}
+];
+
+SEED.push(
+  {id:'s6',name:'হোটেল সীমান্ত ইন',cat:'হোটেল',phone:'01711000006',addr:'কমলাপুর, ঢাকা',lat:23.7330,lng:90.4250,open:'00:00',close:'23:59',delivery:false,desc:'স্টেশনের পাশে, ২৪ ঘণ্টা চেক-ইন',ratings:[4,4,5],products:[P('ডাবল রুম (নন-এসি)',1500,1,'রাত'),P('ডাবল রুম (এসি)',2500,1,'রাত',2200),P('ফ্যামিলি স্যুট',4000,0,'রাত')]},
+  {id:'s7',name:'ভোজনবিলাস রেস্টুরেন্ট',cat:'রেস্টুরেন্ট',phone:'01711000007',addr:'বনানী, ঢাকা',lat:23.7937,lng:90.4066,open:'11:00',close:'23:30',delivery:true,desc:'কাচ্চি, গ্রিল ও দেশি খাবার',ratings:[5,4,5,5],products:[P('কাচ্চি বিরিয়ানি',280,1,'প্লেট'),P('চিকেন গ্রিল',220,1,'প্লেট'),P('বোরহানি',60,1,'গ্লাস'),P('ইলিশ ভুনা সেট',450,0,'প্লেট')]},
+  {id:'s8',name:'টেলি জোন রিচার্জ সেন্টার',cat:'মোবাইল রিচার্জ',phone:'01711000008',addr:'ফার্মগেট, ঢাকা',lat:23.7561,lng:90.3872,open:'08:00',close:'22:00',delivery:false,desc:'সব অপারেটরের রিচার্জ ও ইন্টারনেট প্যাক',ratings:[4,5],products:[P('গ্রামীণফোন ১০০৳ রিচার্জ',100,1,'বার'),P('রবি ১০ জিবি ইন্টারনেট',299,1,'বার'),P('বাংলালিংক মিনিট প্যাক',129,1,'বার')]},
+  {id:'s9',name:'সোনালী এজেন্ট ব্যাংকিং পয়েন্ট',cat:'ব্যাংক ও MFS',phone:'01711000009',addr:'মিরপুর ২, ঢাকা',lat:23.8103,lng:90.3654,open:'09:00',close:'21:00',delivery:false,desc:'বিকাশ, নগদ ও এজেন্ট ব্যাংকিং সেবা',ratings:[5,4,4],products:[P('বিকাশ ক্যাশ আউট (প্রতি হাজারে)',15,1,'হাজারে'),P('নগদ ক্যাশ ইন',0,1,'হাজারে'),P('ব্যাংক একাউন্ট খোলা',0,1,'বার')]},
+  {id:'s10',name:'ডিজিটাল টেক হাব',cat:'কম্পিউটার ও মোবাইল',phone:'01711000010',addr:'এলিফ্যান্ট রোড, ঢাকা',lat:23.7390,lng:90.3890,open:'10:00',close:'21:00',delivery:true,desc:'মোবাইল ও ল্যাপটপ বিক্রি ও সার্ভিসিং',ratings:[4,5,4],products:[P('মোবাইল ডিসপ্লে রিপেয়ার',1800,1,'বার'),P('ল্যাপটপ সার্ভিসিং',800,1,'বার'),P('পেনড্রাইভ ৩২ জিবি',550,1,'পিস'),P('স্ক্রিন প্রটেক্টর',150,1,'পিস')]},
+  {id:'s11',name:'সুন্দরবন ট্রাভেলস',cat:'ট্রাভেল ও টিকিট',phone:'01711000011',addr:'মতিঝিল, ঢাকা',lat:23.7330,lng:90.4172,open:'09:00',close:'20:00',delivery:false,desc:'বাস, ট্রেন, ফ্লাইট টিকিট ও ট্যুর প্যাকেজ',ratings:[5,5,4],products:[P('ঢাকা–কক্সবাজার বাস (এসি)',1800,1,'সিট'),P('ট্রেন টিকিট সার্ভিস চার্জ',100,1,'জন'),P('কক্সবাজার ৩ দিনের ট্যুর',8500,1,'জন',7900)]}
+);
+SEED.forEach(x => { x.status = 'approved'; });
+/* ---------- State & Store (Firebase / localStorage) ---------- */
+let selId = null, shops = [], fs = null, me = null, meMarker = null, accC = null, firstFix = true, deferredInstall = null;
+let reps = ld('bd_rep', {}), mine = ld('bd_mine', []), fav = ld('bd_fav', []), rated = ld('bd_rated', {});
+const F = {cat: '', open: false, ver: false, rated: false, deliv: false, fav: false, rad: 0};
+const Store = {
+  async init() {
+    if (USE_FB) {
+      try {
+        for (const u of ['app', 'firestore', 'auth']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `https://www.gstatic.com/firebasejs/10.12.2/firebase-${u}-compat.js`; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+        firebase.initializeApp(firebaseConfig); fs = firebase.firestore();
+        fs.collection('shops').where('status', '==', 'approved').onSnapshot(snap => { FBD.pub = snap.docs.map(d => ({...d.data(), id: d.id})); mergeFB(); }, e => toast('Firebase ত্রুটি: ' + e.message));
+        firebase.auth().onAuthStateChanged(u => setUser(u ? {uid: u.uid, phone: (u.email || '').split('@')[0], name: u.displayName || '', admin: ADMIN_UIDS.includes(u.uid)} : null));
+        return;
+      } catch (e) { toast('Firebase লোড হয়নি, লোকাল মোডে চলছে'); }
+    }
+    shops = ld('bd_shops_v3', null);
+    if (!shops) { const old = [...ld('bd_shops_v2', []), ...ld('bd_shops', [])].filter((o, i, a) => !SEED.some(x => x.id === o.id) && a.findIndex(z => z.id === o.id) === i); shops = [...SEED, ...old]; sv('bd_shops_v3', shops); } Auth.restore();
+    render();
+  },
+  async save(s) {
+    if (fs) { await fs.collection('shops').doc(s.id).set(s); return; }
+    const i = shops.findIndex(x => x.id === s.id); i >= 0 ? shops[i] = s : shops.push(s);
+    sv('bd_shops_v3', shops); render();
+  },
+  async del(id) {
+    if (fs) { await fs.collection('shops').doc(id).delete(); return; }
+    shops = shops.filter(x => x.id !== id); sv('bd_shops_v3', shops); render();
+  }
+};
+
+/* ---------- দোকানদার লগইন (Auth) ---------- */
+let user = null, unsubs = [], authTab = 'in';
+const FBD = {pub: [], own: [], adm: []};
+const mergeFB = () => { const m = {}; [...FBD.pub, ...FBD.own, ...FBD.adm].forEach(x => m[x.id] = x); shops = Object.values(m); render(); };
+const BDPHONE = /^(?:\+?88)?01[3-9]\d{8}$/, normPhone = p => String(p).replace(/[\s-]/g, '').replace(/^\+?88/, '');
+const authErr = e => ({'auth/email-already-in-use': 'এই নম্বরে একাউন্ট আছে, লগইন করুন', 'auth/invalid-credential': 'নম্বর বা পাসওয়ার্ড ভুল', 'auth/wrong-password': 'নম্বর বা পাসওয়ার্ড ভুল', 'auth/user-not-found': 'নম্বর বা পাসওয়ার্ড ভুল', 'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন'}[e.code] || e.message);
+async function sha(t) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return btoa(unescape(encodeURIComponent(t))); } }
+function setUser(u) {
+  user = u; unsubs.forEach(f => f()); unsubs = []; FBD.own = []; FBD.adm = [];
+  if (fs && u) {
+    const L = (q, k) => q.onSnapshot(sn => { FBD[k] = sn.docs.map(d => ({...d.data(), id: d.id})); mergeFB(); }, e => toast('অনুমতি ত্রুটি: ' + e.message));
+    unsubs.push(L(fs.collection('shops').where('owner', '==', u.uid), 'own'));
+    if (u.admin) unsubs.push(L(fs.collection('shops'), 'adm'));
+  }
+  if (!fs && u) { let ch = false; mine.forEach(id => { const x = shops.find(z => z.id === id); if (x && !x.owner) { x.owner = u.uid; x.status = x.status || 'approved'; ch = true; } }); if (ch) sv('bd_shops_v3', shops); }
+  fs ? mergeFB() : render();
+}
+const Auth = {
+  restore() { const p = localStorage.getItem('bd_sess'), us = ld('bd_users', {}); if (p && us[p]) setUser({uid: p, phone: p, name: us[p].name, admin: ADMIN_PHONES.includes(p)}); },
+  async register(name, phone, pass) {
+    if (fs) { const c = await firebase.auth().createUserWithEmailAndPassword(phone + '@para-dokan.app', pass); await c.user.updateProfile({displayName: name}); setUser({uid: c.user.uid, phone, name, admin: ADMIN_UIDS.includes(c.user.uid)}); return; }
+    const us = ld('bd_users', {}); if (us[phone]) throw new Error('এই নম্বরে একাউন্ট আছে, লগইন করুন');
+    us[phone] = {name, h: await sha(phone + ':' + pass)}; sv('bd_users', us); localStorage.setItem('bd_sess', phone); this.restore();
+  },
+  async login(phone, pass) {
+    if (fs) { await firebase.auth().signInWithEmailAndPassword(phone + '@para-dokan.app', pass); return; }
+    const us = ld('bd_users', {}); if (!us[phone] || us[phone].h !== await sha(phone + ':' + pass)) throw new Error('নম্বর বা পাসওয়ার্ড ভুল');
+    localStorage.setItem('bd_sess', phone); this.restore();
+  },
+  logout() { if (fs) firebase.auth().signOut(); else { localStorage.removeItem('bd_sess'); setUser(null); } }
+};
+
+/* ---------- Theme ---------- */
+function setTheme(t) { document.documentElement.dataset.theme = t; localStorage.setItem('bd_theme', t); $('meta[name=theme-color]').content = t === 'dark' ? '#08111F' : '#0d9488'; }
+setTheme(localStorage.getItem('bd_theme') || 'dark');
+
+/* ---------- Map + লাইভ লোকেশন ---------- */
+const map = L.map('map', {zoomControl: false}).setView([23.8103, 90.4125], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
+L.control.zoom({position: 'bottomleft'}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+function locate() {
+  if (!navigator.geolocation) { $('#gps').textContent = 'GPS নেই'; return; }
+  navigator.geolocation.watchPosition(p => {
+    me = {lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy};
+    $('#gps').innerHTML = `${I('target')} লাইভ GPS (±${bn(Math.round(me.acc))} মি.)`;
+    if (!meMarker) {
+      meMarker = L.marker([me.lat, me.lng], {icon: L.divIcon({className: '', html: '<div class="me"></div>', iconSize: [18, 18]}), zIndexOffset: 1000}).addTo(map);
+      accC = L.circle([me.lat, me.lng], {radius: me.acc, color: '#2563eb', weight: 1, fillOpacity: .1}).addTo(map);
+    } else { meMarker.setLatLng([me.lat, me.lng]); accC.setLatLng([me.lat, me.lng]).setRadius(me.acc); }
+    if (firstFix) { firstFix = false; map.setView([me.lat, me.lng], 15); placeName(); }
+    render();
+  }, () => { $('#gps').textContent = 'GPS অনুমতি দিন'; $('#lbl').textContent = 'লোকেশন চালু করুন'; toast('লোকেশন অনুমতি দিলে কাছের দোকান আগে দেখাবে'); }, {enableHighAccuracy: true, maximumAge: 10000, timeout: 20000});
+}
+
+/* ---------- সার্চ + সবচেয়ে কাছের আগে সাজানো ---------- */
+function results() {
+  const q = $('#q').value.trim().toLowerCase();
+  const r = shops.map(s => {
+    const hit = q ? s.products.filter(p => p.name.toLowerCase().includes(q)) : [];
+    const ok = !q || s.name.toLowerCase().includes(q) || s.cat.includes(q) || hit.length;
+    const d = me ? haversine(me.lat, me.lng, s.lat, s.lng) : null;
+    return ok && canSee(s) && (!F.cat || s.cat === F.cat) && (!F.open || isOpen(s) === true) && (!F.deliv || s.delivery) && (!F.ver || s.status === 'approved') && (!F.rated || avg(s) > 0) && (!F.fav || fav.includes(s.id)) && (!F.rad || d == null || d <= F.rad * 1000) ? {s, hit, d} : null;
+  }).filter(Boolean).sort((a, b) => (a.d ?? 1e12) - (b.d ?? 1e12));
+  if (q && r.filter(x => x.hit.length).length > 1) { let m = 1e12; r.forEach(x => x.hit.forEach(p => m = Math.min(m, ep(p)))); r.forEach(x => x.cheap = x.hit.some(p => ep(p) === m)); }
+  return r;
+}
+const card = ({s, hit, d, cheap}, i) => { const o = isOpen(s), n = s.ratings?.length || 0, isF = fav.includes(s.id); return `<div class="sc" data-a="open" data-id="${s.id}"><div class="th" style="${s.photo ? `background-image:url('${s.photo}')` : `background:${grad(s.cat)}`}">${s.photo ? '' : I(ci(s.cat)[0])}</div>
+  <div style="min-width:0"><b>${esc(s.name)}${s.status === 'approved' ? ` <span class="vf">${I('check')}</span>` : ''}</b><small>${esc(s.cat)}${d != null ? ' • ' + fmtDist(d) : ''}</small>
+  <div class="mt">${n ? `<span class="rt2">${bn(+avg(s).toFixed(1))} ${I('star', 'fill')} (${bn(n)})</span>` : ''}${o !== null ? `<span class="ob ${o ? '' : 'cl'}">${o ? 'খোলা' : 'বন্ধ'}</span>` : ''}${s.status && s.status !== 'approved' ? stBadge(s) : ''}${i === 0 && d != null ? '<span class="ob" style="background:rgba(14,165,233,.2);color:#38bdf8">সবচেয়ে কাছে</span>' : ''}${cheap ? '<span class="ob" style="background:rgba(234,88,12,.2);color:#fb923c">সবচেয়ে সস্তা</span>' : ''}</div>
+  ${(hit || []).slice(0, 3).map(p => `<span class="chip">${esc(p.name)} ৳${bn(ep(p))}</span>`).join('')}</div>
+  <div class="ac"><a data-a="call" data-id="${s.id}" href="tel:${esc(s.phone)}" aria-label="কল">${I('phone')}</a><a data-a="noop" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" aria-label="দিকনির্দেশনা">${I('nav')}</a><button data-a="favq" data-id="${s.id}" class="${isF ? 'on' : ''}" aria-label="ফেভারিট">${I('heart', isF ? 'fill' : '')}</button><button data-a="share" data-id="${s.id}" aria-label="শেয়ার">${I('share')}</button></div></div>`; };
+function renderFav() {
+  const l = shops.filter(x => fav.includes(x.id) && canSee(x)).map(x => ({s: x, hit: [], d: me ? haversine(me.lat, me.lng, x.lat, x.lng) : null})).sort((a, b) => (a.d ?? 1e12) - (b.d ?? 1e12));
+  $('#favl').innerHTML = l.length ? l.map(x => card(x, null)).join('') : `<div class="empty">${I('heart')}<br>কোনো ফেভারিট দোকান নেই। দোকানের পেজে হার্ট বাটন চাপুন।</div>`;
+}
+function fitRes() { const r = results(); if (!r.length) return; const pts = r.map(x => [x.s.lat, x.s.lng]); if (me) pts.push([me.lat, me.lng]); map.fitBounds(pts, {padding: [70, 70], maxZoom: 16}); }
+function render() {
+  const r = results(), q = $('#q').value.trim();
+  layer.clearLayers();
+  r.forEach(({s}, i) => {
+    const near = i === 0 && me;
+    L.marker([s.lat, s.lng], {icon: L.divIcon({className: '', html: `<div class="mk ${near ? 'near' : ''}" style="background:${grad(s.cat)}"><span>${I(ci(s.cat)[0])}</span></div>`, iconSize: [40, 40], iconAnchor: [20, 40]}), zIndexOffset: near ? 500 : 0})
+      .on('click', () => { selId = s.id; render(); }).addTo(layer);
+  });
+  if (me && r[0] && r[0].d != null) L.polyline([[me.lat, me.lng], [r[0].s.lat, r[0].s.lng]], {color: '#0d9488', weight: 3, dashArray: '6 8'}).addTo(layer);
+  $('#cnt').innerHTML = `${I(q ? 'search' : 'pin')} ${bn(r.length)}টি দোকান${me ? ' · কাছের আগে, তারপর ধীরে ধীরে দূরে' : ''}`;
+  $('#list').innerHTML = r.length ? r.map((x, i) => card(x, i)).join('') : '<div class="empty">কোনো দোকান বা পণ্য পাওয়া যায়নি</div>';
+  const sel = r.find(x => x.s.id === selId) || r[0];
+  $('#sel').innerHTML = sel ? card(sel, r.indexOf(sel)) : '<div class="empty">কোনো দোকান বা পণ্য পাওয়া যায়নি</div>';
+  renderMine(); renderFav(); bell();
+}
+function chips() { $('#chips').innerHTML = ['', ...Object.keys(CAT)].map(c => `<button class="ch ${F.cat === c ? 'on' : ''}" data-a="cat" data-c="${c}">${c ? `<span class="ci2" style="background:${grad(c)}">${I(CAT[c][0])}</span>` + c : 'সব দোকান'}</button>`).join(''); }
+$('#q').addEventListener('input', () => {
+  render(); const r = results();
+  if ($('#q').value.trim() && r.length) { const pts = r.map(x => [x.s.lat, x.s.lng]); if (me) pts.push([me.lat, me.lng]); map.fitBounds(pts, {padding: [70, 70], maxZoom: 16}); }
+});
+
+
+/* ---------- Drawer (থ্রি-লাইন মেনু) ---------- */
+const dr = $('#dr'), sheet = $('#sheet'), bk = $('#bk');
+const MI = (i, t, a) => `<button class="mi" data-a="${a}">${I(i)}<span>${t}</span></button>`;
+dr.innerHTML = `<div class="dh"><div class="logo">${I('store')}</div><div><b>পাড়ার দোকান</b><small>কাছের দোকান, কাছের সেবা</small></div><button class="x" data-a="close">${I('x')}</button></div>
+<div class="ds">দোকানদারদের জন্য</div>${MI('user', 'দোকানদার লগইন / আমার দোকান', 'goMine')}
+<div class="ds">খুঁজুন ও ঘুরে দেখুন</div>${MI('target', 'আমার লাইভ লোকেশন', 'myloc')}${MI('pin', 'সবচেয়ে কাছের দোকান', 'nearest')}${MI('heart', 'ফেভারিট দোকান', 'goFav')}
+<div class="ds">অ্যাপ</div>${MI('shield', 'আমাদের সম্পর্কে ও ক্রিয়েটর', 'about')}${MI('moon', 'ডার্ক / লাইট থিম', 'theme')}${MI('phoneapp', 'অ্যাপ ইনস্টল করুন', 'install')}${MI('share', 'অ্যাপ শেয়ার করুন', 'shareApp')}${MI('down', 'ডেটা ব্যাকআপ (ডাউনলোড)', 'backup')}${MI('up', 'ডেটা রিস্টোর', 'restore')}${MI('reset', 'সব লোকাল ডেটা মুছুন', 'reset')}<p style="text-align:center;margin:18px 0 0;font-size:12px;color:var(--mu)">Designed &amp; Developed by <a href="${FB_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--ac);font-weight:600">Md. Kazi Ismail</a></p>`;
+document.addEventListener('change', e => {
+  const k = e.target.dataset.f; if (!k) return;
+  F[k] = e.target.type === 'checkbox' ? e.target.checked : k === 'cat' ? e.target.value : Number(e.target.value); chips(); render();
+});
+
+/* ---------- Sheet ---------- */
+const closeAll = () => { sheet.classList.remove('on'); dr.classList.remove('on'); bk.classList.remove('on'); };
+const openSheet = h => { dr.classList.remove('on'); sheet.innerHTML = '<div class="grab"></div>' + h; sheet.scrollTop = 0; sheet.classList.add('on'); bk.classList.add('on'); };
+bk.onclick = closeAll;
+const waNum = p => { let n = String(p).replace(/\D/g, ''); return n.startsWith('880') ? n : '88' + n.replace(/^0/, '0'); };
+
+const fmtT = t => { const [h, m] = t.split(':').map(Number), p = h < 5 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকাল' : 'রাত'; return `${p} ${bn(h % 12 || 12)}টা${m ? ' ' + bn(m) + ' মিনিট' : ''}`; };
+function openShop(id, keep, tab = 'd') {
+  const s = shops.find(x => x.id === id); if (!s) return;
+  if (!keep && !fs && !(user && s.owner === user.uid)) { s.views = (s.views || 0) + 1; sv('bd_shops_v3', shops); }
+  const q = $('#q').value.trim().toLowerCase(), d = me ? haversine(me.lat, me.lng, s.lat, s.lng) : null, my = rated[s.id] || 0, o = isOpen(s), n = s.ratings?.length || 0, isF = fav.includes(s.id), ic = ci(s.cat)[0];
+  const msg = encodeURIComponent(`আসসালামু আলাইকুম, "${s.name}" - আমি কিছু অর্ডার করতে চাই।`);
+  const prods = [...s.products].sort((a, b) => b.stock - a.stock), pn = (c, h) => `<div class="pn ${tab === c ? 'on' : ''}" id="pn-${c}">${h}</div>`;
+  openSheet(`<div class="hero" style="${s.photo ? `background-image:url('${s.photo}')` : `background:${grad(s.cat)}`}">${s.photo ? '' : I(ic)}
+    <div class="hb"><button class="rb" data-a="close" aria-label="পিছনে">${I('back')}</button><b>দোকানের বিবরণ</b><button class="rb" data-a="share" data-id="${s.id}">${I('share')}</button><button class="rb" data-a="fav" data-id="${s.id}" style="color:#ff4d6d">${I('heart', isF ? 'fill' : '')}</button></div></div>
+    <div class="tl"><div class="lg" style="background:${grad(s.cat)}">${I(ic)}</div><div style="flex:1;min-width:0"><div class="nm">${esc(s.name)}${s.status === 'approved' ? ` <span class="vf">${I('check')}</span>` : ''}</div><small style="color:var(--mu)">${esc(s.cat)}</small>
+    <div class="mt">${n ? `<span class="rt2">${bn(+avg(s).toFixed(1))} ${I('star', 'fill')} <span style="color:var(--mu);font-weight:400">(${bn(n)} রিভিউ)</span></span>` : '<small style="color:var(--mu)">এখনো রিভিউ নেই</small>'}${o !== null ? `<span class="ob ${o ? '' : 'cl'}">${o ? 'খোলা' : 'বন্ধ'}</span>` : ''}${s.status !== 'approved' ? stBadge(s) : ''}</div></div></div>
+    <div class="ir">${d != null ? `<span>${I('pin')} ${fmtDist(d)} · ${walk(d)}</span>` : ''}${s.delivery ? `<span>${I('truck')} হোম ডেলিভারি</span>` : ''}</div>
+    ${s.open ? `<div class="ir1">${I('clock')} আজ ${o ? 'খোলা' : 'বন্ধ'}: ${fmtT(s.open)} - ${fmtT(s.close)}</div>` : ''}
+    <div class="ir1">${I('pin')} ${esc(s.addr)}</div><div class="ir1">${I('phone')} ${esc(s.phone)}</div>
+    <div class="row"><a class="btn" data-a="call" data-id="${s.id}" href="tel:${esc(s.phone)}">${I('phone')} কল করুন</a><a class="btn w2" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.phone)}?text=${msg}">${I('chat')} WhatsApp</a></div>
+    <div class="row"><a class="btn s" data-a="noop" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=driving">${I('nav')} দিকনির্দেশনা</a><button class="btn s" data-a="fav" data-id="${s.id}" style="${isF ? 'color:#ff4d6d' : ''}">${I('heart', isF ? 'fill' : '')} ফেভারিট</button></div>
+    <div class="dt"><button class="${tab === 'd' ? 'on' : ''}" data-a="dtab" data-c="d">বিবরণ</button><button class="${tab === 'r' ? 'on' : ''}" data-a="dtab" data-c="r">রিভিউ</button><button class="${tab === 'p' ? 'on' : ''}" data-a="dtab" data-c="p">ছবি</button></div>
+    ${pn('d', `${s.desc ? `<p style="margin:0 0 10px">${esc(s.desc)}</p>` : ''}<h4 style="margin:8px 0 2px">${I('tag')} ${(ITEM[s.cat] || ['পণ্য'])[0]} তালিকা (${bn(s.products.length)})</h4>
+      ${prods.length ? prods.map(p => `<div class="pr ${q && p.name.toLowerCase().includes(q) ? 'hl' : ''}"><span>${esc(p.name)}</span><span style="white-space:nowrap;text-align:right">${priceHTML(p)} <span class="st" style="background:${p.stock ? 'var(--ok)' : 'var(--no)'}">${p.stock ? 'স্টকে আছে' : 'শেষ'}</span></span></div>`).join('') : '<div class="empty">কোনো আইটেম যোগ করা হয়নি</div>'}
+      <div class="row"><button class="btn s" data-a="report" data-id="${s.id}">${I('flag')} ভুয়া রিপোর্ট</button></div>`)}
+    ${pn('r', `<div class="rt">${[1, 2, 3, 4, 5].map(v => `<button data-a="rate" data-id="${s.id}" data-v="${v}" class="${v <= my ? 'on' : ''}">${I('star', 'fill')}</button>`).join('')}<small>${n ? `গড় ${bn(+avg(s).toFixed(1))} (${bn(n)} জন)` : 'প্রথম রেটিং দিন'}</small></div><p style="color:var(--mu);font-size:13px">তারা চেপে আপনার রেটিং দিন; আগের রেটিং বদলানো যাবে।</p>`)}
+    ${pn('p', s.photo ? `<img src="${s.photo}" alt="" style="width:100%;border-radius:16px">` : '<div class="empty">কোনো ছবি যোগ করা হয়নি</div>')}
+    ${s.delivery ? `<div class="dlv">${I('truck')} হোম ডেলিভারি সুবিধা আছে</div>` : ''}`);
+  if (!keep) map.setView([s.lat, s.lng], Math.max(map.getZoom(), 16));
+}
+
+function aboutSheet() {
+  openSheet(`<div style="text-align:center"><div class="logo" style="margin:0 auto 10px;width:64px;height:64px;font-size:32px">${I('store')}</div><h2 style="margin:0">পাড়ার দোকান</h2><small style="color:var(--mu)">Para'r Dokan · সংস্করণ ${VER}</small><p style="color:var(--ac);font-weight:600;margin:8px 0">কাছের দোকান, কাছের সেবা</p></div>
+    <div class="nt" style="background:rgba(20,184,166,.1);border-color:rgba(20,184,166,.4)">এই অ্যাপটি তৈরি করা হয়েছে মানুষের দৈনন্দিন জীবনে কাছের দোকান ও প্রয়োজনীয় সেবা সহজে খুঁজে পাওয়ার উদ্দেশ্যে।</div>
+    <div class="card" style="cursor:default"><div class="ic" style="background:linear-gradient(135deg,#14b8a6,#0f766e)">${I('user')}</div><div class="bd"><small>Designed &amp; Developed by</small><b>Md. Kazi Ismail</b></div></div>
+    <a class="btn b" style="width:100%" target="_blank" rel="noopener noreferrer" href="${FB_URL}">${I('share')} Facebook প্রোফাইল দেখুন</a>
+    <h4 style="margin:16px 0 4px">গোপনীয়তা ও শর্তাবলি</h4><small style="color:var(--mu);display:block;line-height:1.7">আপনার লোকেশন শুধু কাছের দোকান দেখাতে ব্যবহার হয়। দোকানের তথ্য অ্যাডমিন দেখার পর প্রকাশিত হয়; "যাচাইকৃত" ব্যাজ মানে অ্যাডমিন তথ্য দেখেছে, এটি কোনো গ্যারান্টি নয়। এই অ্যাপ Facebook, Google বা কোনো ব্যাংকের সাথে যুক্ত নয়। ভুল তথ্য পেলে দোকানের পেজ থেকে রিপোর্ট করুন, অথবা ক্রিয়েটরের সাথে Facebook-এ যোগাযোগ করুন।</small>`);
+}
+/* আমার লাইভ লোকেশন */
+function myLoc() {
+  if (!me) { toast('লোকেশন খোঁজা হচ্ছে… GPS অনুমতি দিন'); firstFix = true; locate(); return; }
+  const u = `https://www.google.com/maps?q=${me.lat},${me.lng}`;
+  map.setView([me.lat, me.lng], 17);
+  openSheet(`<h3 style="margin:0">${I('target')} আমার বর্তমান লোকেশন</h3>
+    <div class="tiles"><div><small>অক্ষাংশ</small><b>${me.lat.toFixed(6)}</b></div><div><small>দ্রাঘিমাংশ</small><b>${me.lng.toFixed(6)}</b></div><div><small>নির্ভুলতা</small><b>±${bn(Math.round(me.acc || 0))} মি.</b></div></div>
+    <p id="ra" style="color:var(--mu)">ঠিকানা খোঁজা হচ্ছে…</p>
+    <div class="row"><a class="btn" target="_blank" rel="noopener" href="${u}">${I('pin')} Google Maps-এ দেখুন</a><button class="btn s" data-a="copyLoc">কপি করুন</button></div>
+    <div class="row"><a class="btn w" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('আমার লোকেশন: ' + u)}">${I('chat')} WhatsApp-এ পাঠান</a></div>`);
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=bn&lat=${me.lat}&lon=${me.lng}`).then(r => r.json())
+    .then(j => { const e = $('#ra'); if (e) e.textContent = j.display_name || 'ঠিকানা পাওয়া যায়নি'; })
+    .catch(() => { const e = $('#ra'); if (e) e.textContent = 'ঠিকানা আনা যায়নি (ইন্টারনেট দরকার)'; });
+}
+
+/* ---------- Tabs ---------- */
+let fmapReady = false;
+function go(v) {
+  $$('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+  $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === (v === 'add' ? 'mine' : v)));
+  $('nav').style.display = v === 'flt' ? 'none' : '';
+  closeAll();
+  setTimeout(() => { if (v === 'map') map.invalidateSize(); if (v === 'add') { initFMap(); fmap.invalidateSize(); } }, 60);
+}
+$$('nav button').forEach(b => b.onclick = () => { if (b.dataset.go === 'add') resetForm(); go(b.dataset.go); });
+
+/* ---------- দোকান ফর্ম + ড্র্যাগেবল পিন ---------- */
+let fmap, pin, editId = null, pos = null, photo = '';
+function initFMap() {
+  if (fmapReady) return; fmapReady = true;
+  fmap = L.map('fmap').setView(pos ? [pos.lat, pos.lng] : me ? [me.lat, me.lng] : [23.8103, 90.4125], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(fmap);
+  pin = L.marker(fmap.getCenter(), {draggable: true}).addTo(fmap);
+  pin.on('dragend', () => setPin(pin.getLatLng().lat, pin.getLatLng().lng, false));
+  fmap.on('click', e => setPin(e.latlng.lat, e.latlng.lng, false));
+  const c = pos || fmap.getCenter(); setPin(c.lat, c.lng, false);
+}
+function setPin(lat, lng, pan = true) {
+  pos = {lat, lng};
+  if (pin) { pin.setLatLng([lat, lng]); if (pan) fmap.setView([lat, lng], 17); }
+  $('#coords').textContent = `লোকেশন: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+const showPrev = () => { const p = $('#prev'); p.src = photo; p.style.display = photo ? 'block' : 'none'; };
+$('#f-photo').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 520 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); photo = c.toDataURL('image/jpeg', .72); showPrev(); }; im.src = r.result; };
+  r.readAsDataURL(f);
+};
+$('#getgps').onclick = () => {
+  if (!navigator.geolocation) return toast('আপনার ব্রাউজারে GPS নেই');
+  toast('লোকেশন নেওয়া হচ্ছে…');
+  navigator.geolocation.getCurrentPosition(p => { initFMap(); setPin(p.coords.latitude, p.coords.longitude); toast('লোকেশন সেট হয়েছে'); }, () => toast('GPS অনুমতি দিন বা পিন হাতে সরান'), {enableHighAccuracy: true, timeout: 20000});
+};
+function resetForm() {
+  editId = null; photo = ''; $('#sf').reset(); showPrev(); $('#ftitle').textContent = 'নতুন দোকান নিবন্ধন'; $('#fsave').innerHTML = I('check') + ' সংরক্ষণ করুন';
+  pos = null; if (fmapReady) { const c = me || {lat: 23.8103, lng: 90.4125}; setPin(c.lat, c.lng); } else $('#coords').textContent = '';
+}
+$('#fcancel').onclick = () => { resetForm(); go('map'); };
+$('#sf').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!user) { toast('আগে লগইন করুন'); return go('mine'); }
+  const old = shops.find(x => x.id === editId), phone = normPhone($('#f-phone').value);
+  if (!BDPHONE.test(phone)) return toast('সঠিক বাংলাদেশি মোবাইল নম্বর দিন');
+  if (!pos || pos.lat < 20.5 || pos.lat > 26.7 || pos.lng < 88 || pos.lng > 92.8) return toast('বাংলাদেশের ভেতরে সঠিক লোকেশন সেট করুন');
+  if (!photo) return toast('দোকানের সামনের ছবি দিন (যাচাইয়ের জন্য বাধ্যতামূলক)');
+  if (!$('#f-decl').checked) return toast('তথ্য সত্য হওয়ার ঘোষণায় টিক দিন');
+  if (shops.some(x => x.id !== editId && normPhone(x.phone) === phone)) return toast('এই নম্বরে আগেই দোকান নিবন্ধিত আছে');
+  if (!editId && !user.admin && shops.filter(x => x.owner === user.uid).length >= MAX_SHOPS) return toast(`একটি একাউন্টে সর্বোচ্চ ${bn(MAX_SHOPS)}টি দোকান`);
+  const id = editId || rid('s');
+  const shop = {...(old || {}), id, owner: old?.owner || user.uid, ts: old?.ts || Date.now(), name: $('#f-name').value.trim(), cat: $('#f-cat').value, phone, addr: $('#f-addr').value.trim(), desc: $('#f-desc').value.trim(), license: $('#f-lic').value.trim(),
+    open: $('#f-open').value, close: $('#f-close').value, delivery: $('#f-deliv').checked, photo, lat: pos.lat, lng: pos.lng, products: old ? old.products : [], ratings: old?.ratings || [], reports: old?.reports || 0, status: old ? old.status : (user.admin ? 'approved' : 'pending')};
+  let msg = old ? 'দোকান আপডেট হয়েছে' : (user.admin ? 'দোকান যোগ হয়েছে' : 'দোকান যাচাইয়ের জন্য জমা হয়েছে। অনুমোদনের পর সবার ম্যাপে দেখা যাবে');
+  if (old && !user.admin && old.status === 'approved' && (old.name !== shop.name || normPhone(old.phone) !== phone || Math.abs(old.lat - pos.lat) > 1e-4 || Math.abs(old.lng - pos.lng) > 1e-4)) { shop.status = 'pending'; msg = 'নাম/ফোন/লোকেশন বদলানোয় আবার যাচাই লাগবে'; }
+  try { await Store.save(shop); toast(msg); const isNew = !editId; resetForm(); go('mine'); if (isNew) setTimeout(() => productMgr(id), 350); } catch (err) { toast('সংরক্ষণ ব্যর্থ: ' + err.message); }
+});
+
+/* ---------- আমার দোকান ---------- */
+const PR = (i, c, t, a) => `<button class="pr2" data-a="${a}"><span class="pi" style="background:${c}22;color:${c}">${I(i)}</span><span>${t}</span>${I('chev')}</button>`;
+const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 60000)); return m < 60 ? `${bn(m)} মিনিট আগে` : m < 1440 ? `${bn(Math.round(m / 60))} ঘণ্টা আগে` : `${bn(Math.round(m / 1440))} দিন আগে`; };
+function renderMine() {
+  const el = $('#mine'), list = user ? shops.filter(x => x.owner === user.uid) : [];
+  let h = `<div class="av"><div class="avc">${I('user')}</div>${user ? `<b>${esc(user.name)}</b><small>${esc(user.phone)}${user.admin ? ' · অ্যাডমিন' : list.length ? ' · দোকানদার' : ''}</small>` : '<b>অতিথি</b><small>লগইন করে দোকান যোগ করুন</small>'}</div>`
+    + PR('pin', '#19d3b0', 'আমার ঠিকানা', 'myloc') + PR('heart', '#ff6b9a', 'আমার পছন্দের দোকান', 'goFav') + PR('history', '#38bdf8', 'সার্চ হিস্টরি', 'hist') + PR('star', '#a78bfa', 'আমার রিভিউ', 'myrev') + PR('gear', '#94a3b8', 'অ্যাপ সেটিংস', 'menu') + PR('help', '#38bdf8', 'সহায়তা ও সাপোর্ট', 'help') + PR('shield', '#94a3b8', 'অ্যাপ সম্পর্কে', 'about');
+  if (!user) {
+    el.innerHTML = h + `<h3 class="sec">দোকানদার লগইন</h3><div class="nt">${I('shield')} দোকান যোগ করতে দোকানদার একাউন্ট দরকার। প্রতিটি দোকান যাচাইয়ের পরই সবার ম্যাপে দেখা যায়।</div>
+    <div class="seg"><button class="${authTab === 'in' ? 'on' : ''}" data-a="tab" data-c="in">লগইন</button><button class="${authTab === 'up' ? 'on' : ''}" data-a="tab" data-c="up">নতুন একাউন্ট</button></div>
+    <form id="af">${authTab === 'up' ? '<label>আপনার নাম *</label><input id="a-name" required maxlength="40">' : ''}<label>মোবাইল নম্বর *</label><input id="a-phone" type="tel" required placeholder="01XXXXXXXXX">
+    <label>পাসওয়ার্ড * (কমপক্ষে ৬ অক্ষর)</label><input id="a-pass" type="password" required minlength="6" autocomplete="${authTab === 'up' ? 'new-password' : 'current-password'}">
+    <div class="row"><button class="btn ap" type="submit">${authTab === 'in' ? 'লগইন করুন' : 'একাউন্ট খুলুন'}</button></div></form>`;
+    return;
+  }
+  const sum = k => list.reduce((a, x) => a + (x[k] || 0), 0), acts = [];
+  list.forEach(x => { acts.push([x.status === 'approved' ? 'shield' : 'clock', x.status === 'approved' ? '#22c55e' : '#f59e0b', x.status === 'approved' ? `${x.name} অনুমোদিত হয়েছে` : x.status === 'rejected' ? `${x.name} বাতিল হয়েছে` : `${x.name} যাচাইয়ের জন্য পাঠানো হয়েছে`, x.ts]); if (x.ratings?.length) acts.push(['star', '#fb923c', `${x.name}: গড় রেটিং ${bn(+avg(x).toFixed(1))} (${bn(x.ratings.length)} জন)`, 0]); });
+  h += `<button class="btn s" style="width:100%;margin-top:14px" data-a="logout">${I('logout')} লগআউট</button>
+    <h3 class="sec">দোকানদার ড্যাশবোর্ড</h3>
+    <div class="mshop"><span class="big" style="color:var(--ac)">${I('store')}</span><div style="flex:1"><small style="color:var(--mu)">আমার দোকান</small><b style="font-size:22px;display:block">${bn(list.length)}টি</b></div><button class="btn sm" data-a="goAdd">${I('plus')} নতুন দোকান</button></div>
+    <div class="t3"><div><span style="color:#38bdf8">${I('eye')}</span><small>মোট ভিউ</small><b>${bn(sum('views'))}</b></div><div><span style="color:#fb923c">${I('phone')}</span><small>কল</small><b>${bn(sum('calls'))}</b></div><div><span style="color:#a78bfa">${I('heart')}</span><small>ফেভারিট</small><b>${bn(sum('favs'))}</b></div></div>
+    <div class="fh"><b>সাম্প্রতিক কার্যক্রম</b></div>${acts.length ? acts.map(([i, c, t, ts]) => `<div class="ar"><span class="pi" style="background:${c}22;color:${c}">${I(i)}</span><span>${esc(t)}${ts ? `<small>${ago(ts)}</small>` : ''}</span></div>`).join('') : '<div class="empty">এখনো কোনো কার্যক্রম নেই</div>'}
+    <div style="margin-top:12px">`;
+  h += list.map(x => `<div class="card" style="cursor:default;flex-wrap:wrap"><div class="ic" style="background:${grad(x.cat)}">${I(ci(x.cat)[0])}</div>
+    <div class="bd"><b>${esc(x.name)}</b><small>${esc(x.cat)} · ${bn(x.products.length)}টি আইটেম</small><div>${stBadge(x)}${openBadge(x)}</div></div>
+    ${x.status === 'pending' ? '<small style="width:100%;color:var(--mu)">যাচাই শেষ হলে সবার ম্যাপে দেখা যাবে। এর মধ্যে আইটেম যোগ করতে পারেন।</small>' : ''}
+    <div class="row" style="width:100%;margin:0"><button class="btn sm" data-a="pm" data-id="${x.id}">${I('box')} আইটেম</button><button class="btn sm s" data-a="editShop" data-id="${x.id}">${I('edit')} এডিট</button><button class="btn sm s" data-a="open" data-id="${x.id}">${I('pin')} দেখুন</button><button class="btn sm r" data-a="delShop" data-id="${x.id}">${I('trash')}</button></div></div>`).join('') + '</div>';
+  if (user.admin) {
+    const pend = shops.filter(x => x.status === 'pending' || (x.reports || 0) > 0), ap = shops.filter(x => (x.status || 'approved') === 'approved').length, pe = shops.filter(x => x.status === 'pending').length;
+    h += `<h3 class="sec">${I('crown')} এডমিন ড্যাশবোর্ড</h3><div class="t4"><div style="background:linear-gradient(135deg,#1e5fd8,#17408f)">${I('users')}<small>মোট ব্যবহারকারী</small><b>${fs ? '—' : bn(Object.keys(ld('bd_users', {})).length)}</b></div><div style="background:linear-gradient(135deg,#0f8a5f,#0b5d44)">${I('store')}<small>মোট দোকান</small><b>${bn(shops.length)}</b></div><div style="background:linear-gradient(135deg,#a8741a,#6b4a12)">${I('shield')}<small>যাচাই করা</small><b>${bn(ap)}</b></div><div style="background:linear-gradient(135deg,#6d3fc2,#43267a)">${I('clock')}<small>পেন্ডিং</small><b>${bn(pe)}</b></div></div>
+      <div class="fh"><b>যাচাই ও রিপোর্ট তালিকা (${bn(pend.length)})</b></div>` + (pend.length ? pend.map(x => `<div class="card" style="cursor:default;flex-wrap:wrap"><div class="ic" style="background:${grad(x.cat)}">${I(ci(x.cat)[0])}</div>
+      <div class="bd"><b>${esc(x.name)}</b><small>${esc(x.cat)} · ${esc(x.phone)}</small><small>লাইসেন্স: ${esc(x.license || '—')} · রিপোর্ট: ${bn(x.reports || 0)}</small><div>${stBadge(x)}</div></div>
+      <div class="row" style="width:100%;margin:0"><button class="btn sm w" data-a="approve" data-id="${x.id}">${I('check')} অনুমোদন</button><button class="btn sm r" data-a="reject" data-id="${x.id}">বাতিল</button><button class="btn sm s" data-a="open" data-id="${x.id}">দেখুন</button><button class="btn sm s" data-a="clrRep" data-id="${x.id}">রিপোর্ট মুছুন</button></div></div>`).join('') : '<div class="empty">কোনো অপেক্ষমাণ দোকান নেই</div>');
+  }
+  el.innerHTML = h;
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'af') return; e.preventDefault();
+  const phone = normPhone($('#a-phone').value), pass = $('#a-pass').value;
+  if (!BDPHONE.test(phone)) return toast('সঠিক বাংলাদেশি মোবাইল নম্বর দিন');
+  try { authTab === 'up' ? await Auth.register($('#a-name').value.trim(), phone, pass) : await Auth.login(phone, pass); toast('স্বাগতম!'); } catch (err) { toast(authErr(err)); }
+});
+const UNITS = ['', 'কেজি', 'গ্রাম', 'লিটার', 'পিস', 'প্যাকেট', 'ডজন', 'হালি', 'পাতা', 'বোতল', 'সেট', 'ফুট', 'রাত', 'প্লেট', 'গ্লাস', 'সিট', 'জন', 'বার', 'হাজারে'];
+function productMgr(id, pid) {
+  const s = shops.find(x => x.id === id); if (!s) return;
+  if (!user || !(user.admin || s.owner === user.uid)) return toast('শুধু দোকানের মালিক আইটেম বদলাতে পারেন');
+  const T = ITEM[s.cat] || ['পণ্য', 'যেমন: মিনিকেট চাল', ''], p = s.products.find(x => x.id === pid);
+  openSheet(`<h3 style="margin:0 0 6px">${I('box')} ${esc(s.name)} – ${T[0]}</h3>
+    ${s.products.length ? s.products.map(x => `<div class="pr"><div style="flex:1;min-width:0">${esc(x.name)}<br>${priceHTML(x)} <span class="st" style="background:${x.stock ? 'var(--ok)' : 'var(--no)'}">${x.stock ? 'স্টকে আছে' : 'শেষ'}</span></div>
+      <button class="btn sm s" data-a="tglP" data-id="${id}" data-p="${x.id}" title="স্টক পাল্টান">${I('check')}</button><button class="btn sm s" data-a="editP" data-id="${id}" data-p="${x.id}">${I('edit')}</button><button class="btn sm r" data-a="delP" data-id="${id}" data-p="${x.id}">${I('trash')}</button></div>`).join('') : '<div class="empty">এখনো কোনো পণ্য নেই</div>'}
+    <form id="pf" data-shop="${id}" data-pid="${pid || ''}" autocomplete="off"><h4 style="margin:16px 0 0">${p ? T[0] + ' এডিট' : 'নতুন ' + T[0] + ' যোগ'}</h4>
+    <label>${T[0]}-এর নাম *</label><input id="p-name" required maxlength="80" value="${esc(p?.name)}" placeholder="${T[1]}">
+    <div class="two"><div><label>দাম (৳) *</label><input id="p-price" type="number" min="0" step="any" inputmode="decimal" required value="${p ? p.price : ''}"></div>
+    <div><label>অফার দাম (৳)</label><input id="p-offer" type="number" min="0" step="any" inputmode="decimal" value="${p?.offer || ''}" placeholder="ঐচ্ছিক"></div></div>
+    <div class="two"><div><label>একক</label><select id="p-unit">${UNITS.map(u => `<option ${(p ? p.unit : T[2]) === u ? 'selected' : ''} value="${u}">${u || 'নির্বাচন করুন'}</option>`).join('')}</select></div>
+    <div><label>স্টক</label><select id="p-stock"><option value="1" ${!p || p.stock ? 'selected' : ''}>স্টকে আছে</option><option value="0" ${p && !p.stock ? 'selected' : ''}>শেষ</option></select></div></div>
+    <div class="row"><button class="btn" type="submit">${p ? 'আপডেট' : 'যোগ করুন'}</button>${p ? `<button type="button" class="btn s" data-a="pm" data-id="${id}">বাতিল</button>` : ''}<button type="button" class="btn s" data-a="close">বন্ধ</button></div></form>`);
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'pf') return; e.preventDefault();
+  const s = shops.find(x => x.id === e.target.dataset.shop), pid = e.target.dataset.pid; if (!s || !user || !(user.admin || s.owner === user.uid)) return;
+  const price = Number($('#p-price').value), offer = Number($('#p-offer').value) || 0;
+  const item = {id: pid || rid('p'), name: $('#p-name').value.trim(), price, offer: offer > 0 && offer < price ? offer : 0, unit: $('#p-unit').value, stock: Number($('#p-stock').value)};
+  const i = s.products.findIndex(x => x.id === pid); i >= 0 ? s.products[i] = item : s.products.push(item);
+  try { await Store.save(s); toast(i >= 0 ? 'পণ্য আপডেট হয়েছে' : 'পণ্য যোগ হয়েছে'); productMgr(s.id); } catch (err) { toast('ব্যর্থ: ' + err.message); }
+});
+
+/* ---------- Actions ---------- */
+async function shareText(title, text) {
+  if (navigator.share) { try { await navigator.share({title, text}); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(text); toast('কপি হয়েছে'); } catch (e) { toast('শেয়ার সম্ভব হয়নি'); } }
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-a]'); if (!t) return;
+  const {a, id, p, v, c} = t.dataset, s = shops.find(x => x.id === id);
+  switch (a) {
+    case 'menu': dr.classList.add('on'); bk.classList.add('on'); break;
+    case 'tab': authTab = c; renderMine(); break;
+    case 'goFav': go('fav'); break;
+    case 'about': aboutSheet(); break;
+    case 'noop': break;
+    case 'call': if (s && !fs) { s.calls = (s.calls || 0) + 1; sv('bd_shops_v3', shops); } break;
+    case 'favq': toggleFav(id); break;
+    case 'dtab': $$('.dt button').forEach(b => b.classList.toggle('on', b.dataset.c === c)); $$('.pn').forEach(n => n.classList.toggle('on', n.id === 'pn-' + c)); break;
+    case 'recenter': if (me) map.setView([me.lat, me.lng], 16); else { firstFix = true; locate(); toast('লোকেশন খোঁজা হচ্ছে…'); } break;
+    case 'vm': go('map'); setMode(c); break;
+    case 'goFilter': syncF(); $('#q2').value = $('#q').value; go('flt'); break;
+    case 'resetF': Object.assign(F, {cat: '', open: false, ver: false, deliv: false, rated: false, fav: false, rad: 0}); syncF(); chips(); render(); break;
+    case 'applyF': go('map'); setTimeout(fitRes, 150); break;
+    case 'back': go('map'); break;
+    case 'notif': { const n = notifs(); openSheet(`<h3 style="margin:0 0 8px">${I('bell')} নোটিফিকেশন</h3>${n.length ? n.map(x => `<div class="ar"><span class="pi" style="background:#19d3b022;color:#19d3b0">${I('bell')}</span><span>${esc(x)}</span></div>`).join('') : '<div class="empty">কোনো নতুন নোটিফিকেশন নেই</div>'}`); break; }
+    case 'hist': { const hs = ld('bd_hist', []); openSheet(`<h3 style="margin:0 0 8px">${I('history')} সার্চ হিস্টরি</h3>${hs.length ? hs.map(x => `<button class="pr2" data-a="hq" data-t="${esc(x)}"><span class="pi" style="background:#38bdf822;color:#38bdf8">${I('search')}</span><span>${esc(x)}</span></button>`).join('') + `<div class="row"><button class="btn s" data-a="clrH">হিস্টরি মুছুন</button></div>` : '<div class="empty">এখনো কিছু খোঁজেননি</div>'}`); break; }
+    case 'hq': $('#q').value = t.dataset.t; go('map'); render(); setTimeout(fitRes, 150); break;
+    case 'clrH': localStorage.removeItem('bd_hist'); closeAll(); toast('হিস্টরি মুছেছে'); break;
+    case 'myrev': { const l = shops.filter(x => rated[x.id] && canSee(x)); openSheet(`<h3 style="margin:0 0 10px">${I('star')} আমার রিভিউ</h3>${l.length ? l.map(x => `<div class="mt" style="margin:0 0 4px"><span class="rt2">আপনার রেটিং: ${bn(rated[x.id])} ${I('star', 'fill')}</span></div>` + card({s: x, hit: [], d: me ? haversine(me.lat, me.lng, x.lat, x.lng) : null}, null)).join('') : '<div class="empty">আপনি এখনো কোনো দোকানকে রেটিং দেননি</div>'}`); break; }
+    case 'help': openSheet(`<h3 style="margin:0 0 8px">${I('help')} সহায়তা ও সাপোর্ট</h3><p style="color:var(--mu);line-height:1.7">ভুল তথ্য পেলে দোকানের পেজ থেকে "ভুয়া রিপোর্ট" দিন। দোকান যোগ করতে প্রোফাইলে দোকানদার একাউন্ট খুলুন। অন্য কোনো সমস্যায় ক্রিয়েটরের সাথে Facebook-এ যোগাযোগ করুন।</p><a class="btn b" style="width:100%" target="_blank" rel="noopener noreferrer" href="${FB_URL}">${I('share')} Facebook-এ যোগাযোগ</a>`); break;
+    case 'logout': Auth.logout(); toast('লগআউট হয়েছে'); break;
+    case 'svc': F.cat = c; chips(); render(); go('map'); setTimeout(fitRes, 150); break;
+    case 'approve': case 'reject': case 'clrRep':
+      if (!user?.admin || !s) return;
+      if (a === 'approve') s.status = 'approved'; else if (a === 'reject') s.status = 'rejected'; else s.reports = 0;
+      await Store.save(s); toast('আপডেট হয়েছে'); break;
+    case 'report':
+      if (reps[id]) return toast('আপনি আগেই রিপোর্ট করেছেন');
+      if (!confirm('এই দোকানটি কি ভুয়া বা তথ্য ভুল? রিপোর্ট করবেন?')) return;
+      reps[id] = 1; sv('bd_rep', reps);
+      try { if (fs) await fs.collection('reports').add({shopId: id, ts: Date.now()}); else { s.reports = (s.reports || 0) + 1; await Store.save(s); } } catch (err) {}
+      closeAll(); toast('রিপোর্টের জন্য ধন্যবাদ, অ্যাডমিন দেখবে'); break;
+    case 'close': closeAll(); break;
+    case 'open': openShop(id); break;
+    case 'cat': F.cat = c; chips(); render(); break;
+    case 'myloc': myLoc(); break;
+    case 'goAdd': if (!user) { toast('আগে দোকানদার একাউন্টে লগইন করুন'); go('mine'); break; } resetForm(); go('add'); break;
+    case 'goMine': go('mine'); break;
+    case 'nearest': { const r = results(); if (!r.length) return toast('কোনো দোকান নেই'); if (!me) toast('GPS চালু না থাকায় দূরত্ব জানা যাচ্ছে না'); go('map'); setTimeout(() => openShop(r[0].s.id), 120); break; }
+    case 'favs': { const l = shops.filter(x => fav.includes(x.id)).map(x => ({s: x, hit: [], d: me ? haversine(me.lat, me.lng, x.lat, x.lng) : null})).sort((x, y) => (x.d ?? 1e12) - (y.d ?? 1e12));
+      openSheet(`<h3 style="margin:0 0 10px">${I('heart')} ফেভারিট দোকান</h3>${l.length ? l.map(x => card(x, null)).join('') : '<div class="empty">কোনো ফেভারিট দোকান নেই। দোকানের পেজে হার্ট বাটন চাপুন।</div>'}`); break; }
+    case 'fav': toggleFav(id); openShop(id, true); break;
+    case 'share': shareText(s.name, `${s.name}\n${s.addr}\nফোন: ${s.phone}\nhttps://www.google.com/maps?q=${s.lat},${s.lng}`); break;
+    case 'rate': { s.ratings = s.ratings || []; const prev = rated[id]; if (prev) { const k = s.ratings.indexOf(prev); if (k >= 0) s.ratings.splice(k, 1); } s.ratings.push(+v); rated[id] = +v; sv('bd_rated', rated); await Store.save(s); openShop(id, true, 'r'); toast('ধন্যবাদ! রেটিং দেওয়া হয়েছে'); break; }
+    case 'copyLoc': try { await navigator.clipboard.writeText(`${me.lat},${me.lng}`); toast('কোঅর্ডিনেট কপি হয়েছে'); } catch (e) { toast('কপি সম্ভব হয়নি'); } break;
+    case 'theme': setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); break;
+    case 'shareApp': shareText('পাড়ার দোকান', 'কাছের দোকান ও পণ্য খুঁজুন: ' + location.href.split('#')[0]); break;
+    case 'install': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } else toast('ব্রাউজার মেনু থেকে "Add to Home screen" চাপুন'); break;
+    case 'backup': { const b = new Blob([JSON.stringify({shops, mine, fav})], {type: 'application/json'}), l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'para-dokan-backup.json'; l.click(); toast('ব্যাকআপ ডাউনলোড হচ্ছে'); break; }
+    case 'restore': $('#rf').click(); break;
+    case 'reset': if (confirm('সব লোকাল ডেটা মুছে ফেলবেন?')) { ['bd_shops_v3', 'bd_shops_v2', 'bd_shops', 'bd_users', 'bd_sess', 'bd_rep', 'bd_mine', 'bd_fav', 'bd_rated'].forEach(k => localStorage.removeItem(k)); location.reload(); } break;
+    case 'pm': productMgr(id); break;
+    case 'editP': productMgr(id, p); break;
+    case 'tglP': { const x = s.products.find(q => q.id === p); x.stock = x.stock ? 0 : 1; await Store.save(s); productMgr(id); break; }
+    case 'delP': if (!confirm('এই পণ্যটি মুছে ফেলবেন?')) return; s.products = s.products.filter(x => x.id !== p); await Store.save(s); productMgr(id); toast('পণ্য মোছা হয়েছে'); break;
+    case 'editShop':
+      if (!s || !(user && (user.admin || s.owner === user.uid))) return; go('add'); editId = id; photo = s.photo || ''; showPrev();
+      $('#f-name').value = s.name; $('#f-cat').value = s.cat; $('#f-phone').value = s.phone; $('#f-addr').value = s.addr; $('#f-desc').value = s.desc || '';
+      $('#f-lic').value = s.license || ''; $('#f-open').value = s.open || ''; $('#f-close').value = s.close || ''; $('#f-deliv').checked = !!s.delivery;
+      $('#ftitle').textContent = 'দোকান এডিট'; $('#fsave').innerHTML = I('check') + ' আপডেট করুন';
+      setTimeout(() => { initFMap(); fmap.invalidateSize(); setPin(s.lat, s.lng); }, 120); break;
+    case 'delShop': if (!s || !(user && (user.admin || s.owner === user.uid))) return; if (!confirm('পুরো দোকানটি মুছে ফেলবেন? এটি আর ফেরানো যাবে না।')) return; await Store.del(id); mine = mine.filter(x => x !== id); sv('bd_mine', mine); render(); toast('দোকান মোছা হয়েছে'); break;
+  }
+});
+$('#rf').onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    for (const s of d.shops || []) await Store.save(s);
+    mine = [...new Set([...mine, ...(d.mine || [])])]; fav = [...new Set([...fav, ...(d.fav || [])])]; sv('bd_mine', mine); sv('bd_fav', fav); render(); toast('ডেটা রিস্টোর হয়েছে');
+  } catch (err) { toast('ফাইলটি সঠিক নয়'); }
+  e.target.value = '';
+};
+
+/* ---------- PWA ---------- */
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+(function () {
+  const icon = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs><rect width="512" height="512" rx="110" fill="url(#g)"/><path d="M256 120c-60 0-104 45-104 100 0 75 104 172 104 172s104-97 104-172c0-55-44-100-104-100z" fill="#fff"/><circle cx="256" cy="220" r="38" fill="#0f766e"/></svg>');
+  const m = {name: 'পাড়ার দোকান', short_name: 'পাড়ার দোকান', start_url: location.href.split('#')[0], display: 'standalone', background_color: '#0d9488', theme_color: '#0d9488', lang: 'bn', icons: [{src: icon, sizes: '192x192 512x512', type: 'image/svg+xml', purpose: 'any'}]};
+  const l = document.createElement('link'); l.rel = 'manifest'; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], {type: 'application/manifest+json'})); document.head.appendChild(l);
+  /* অফলাইন ক্যাশের জন্য index.html-এর পাশে sw.js ফাইল রাখুন:
+     const C='shop-v2';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html']))));
+     self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).then(r=>{const x=r.clone();caches.open(C).then(c=>c.put(e.request,x));return r}).catch(()=>caches.match(e.request))));  */
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+function toggleFav(id) { const on = !fav.includes(id); fav = on ? [...fav, id] : fav.filter(x => x !== id); sv('bd_fav', fav); const x = shops.find(z => z.id === id); if (x && !fs) { x.favs = Math.max(0, (x.favs || 0) + (on ? 1 : -1)); sv('bd_shops_v3', shops); } render(); }
+function notifs() {
+  const n = [];
+  if (user?.admin) { shops.filter(x => x.status === 'pending').forEach(x => n.push('যাচাইয়ের অপেক্ষায়: ' + x.name)); shops.filter(x => (x.reports || 0) > 0).forEach(x => n.push(`রিপোর্ট (${bn(x.reports)}): ${x.name}`)); }
+  if (user) shops.filter(x => x.owner === user.uid).forEach(x => n.push(x.status === 'approved' ? `${x.name} অনুমোদিত হয়েছে` : x.status === 'rejected' ? `${x.name} বাতিল হয়েছে` : `${x.name} যাচাইয়ের অপেক্ষায়`));
+  return n;
+}
+function bell() { const n = notifs().length, b = $('#bc'); b.textContent = bn(n); b.style.display = n ? '' : 'none'; }
+function setMode(m) { $('#mapwrap').style.display = m === 'map' ? '' : 'none'; $('#sel').style.display = m === 'map' ? '' : 'none'; $('#list').style.display = m === 'map' ? 'none' : ''; $$('.seg2 button').forEach(b => b.classList.toggle('on', b.dataset.c === m)); if (m === 'map') setTimeout(() => map.invalidateSize(), 60); }
+function syncF() { $$('[data-f]').forEach(el => { const k = el.dataset.f; if (el.type === 'checkbox') el.checked = !!F[k]; else el.value = F[k]; }); $('#radl').textContent = 'সর্বোচ্চ দূরত্ব: ' + (F.rad ? bn(F.rad) + ' কিমি' : 'সব'); }
+function placeName() {
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=bn&lat=${me.lat}&lon=${me.lng}`).then(r => r.json()).then(j => { const a = j.address || {}; $('#lbl').textContent = [a.suburb || a.village || a.town || a.city || a.neighbourhood, a.state_district || a.county || a.state].filter(Boolean).join(', ') || 'আপনার এলাকা'; }).catch(() => { $('#lbl').textContent = 'আপনার এলাকা'; });
+}
+document.addEventListener('input', e => { if (e.target.dataset.f === 'rad') { F.rad = Number(e.target.value); $('#radl').textContent = 'সর্বোচ্চ দূরত্ব: ' + (F.rad ? bn(F.rad) + ' কিমি' : 'সব'); render(); } });
+$('#q2').addEventListener('input', e => { $('#q').value = e.target.value; render(); });
+$('#q').addEventListener('change', e => { const t = e.target.value.trim(); if (t) sv('bd_hist', [t, ...ld('bd_hist', []).filter(x => x !== t)].slice(0, 15)); });
+$('#f-catsel').innerHTML = '<option value="">সব ক্যাটাগরি</option>' + Object.keys(CAT).map(c => `<option>${c}</option>`).join('');
+$('#ill').innerHTML = ['#f97316', '#22c55e', '#ef4444', '#3b82f6', '#a855f7'].map((c, i) => `<g transform="translate(${14 + i * 76} 30)"><rect x="4" y="30" width="62" height="78" fill="#16293a"/><rect x="12" y="52" width="46" height="30" rx="3" fill="#ffd27a" opacity=".85"/><path d="M0 32 8 8h54l8 24z" fill="${c}"/><path d="M0 32h70v8H0z" fill="${c}" opacity=".7"/></g>`).join('') + '<rect y="132" width="400" height="8" fill="#0b1b2a"/>';
+setTimeout(() => { const sp = $('#splash'); sp.classList.add('off'); setTimeout(() => sp.remove(), 600); }, 1800);
+setTimeout(() => map.invalidateSize(), 300);
+/* ---------- Start ---------- */
+addEventListener('resize', () => { map.invalidateSize(); fmapReady && fmap.invalidateSize(); });
+const fillCats = () => { $('#f-cat').innerHTML = Object.keys(CAT).map(c => `<option>${c}</option>`).join(''); };
+const svcGrid = () => { $('#svc').innerHTML = Object.keys(CAT).map(c => `<button data-a="svc" data-c="${c}"><div class="ic" style="background:${grad(c)}">${I(CAT[c][0])}</div>${c}</button>`).join(''); };
+fillCats(); svcGrid(); chips(); Store.init(); locate();
+</script>
+</body>
+</html>
